@@ -1,10 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCart } from '@/context/CartContext'
-import { loadSettings } from '@/components/admin/StoreSettings'
+import api from '@/services/api'
+import { DEFAULT_SETTINGS } from '@/components/admin/StoreSettings'
 
 const WHATSAPP_NUMBER = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || ''
 
@@ -17,7 +18,7 @@ function buildWhatsAppLink(cart, totalPrice, customer, storeSettings) {
   const text = encodeURIComponent(
 `ನಮಸ್ಕಾರ! ನಾನು ಆರ್ಡರ್ ಮಾಡಲು ಬಯಸುತ್ತೇನೆ:
 
-ಅಂಗಡಿ: ${store.name || 'Kuldevi Stationers'}${customer.name ? `\nಗ್ರಾಹಕ: ${customer.name}` : ''}${customer.phone ? `\nಫೋನ್: ${customer.phone}` : ''}
+ಅಂಗಡಿ: ${store.businessName || 'Kuldevi Stationery'}${customer.name ? `\nಗ್ರಾಹಕ: ${customer.name}` : ''}${customer.phone ? `\nಫೋನ್: ${customer.phone}` : ''}
 
 ಆರ್ಡರ್ ವಿವರ:
 ${itemLines}
@@ -26,7 +27,7 @@ ${itemLines}
 
 ---
 Hi! I'd like to place an order:
-Store: ${store.name || 'Kuldevi Stationers'}${customer.name ? `\nCustomer: ${customer.name}` : ''}
+Store: ${store.businessName || 'Kuldevi Stationery'}${customer.name ? `\nCustomer: ${customer.name}` : ''}
 Items:
 ${itemLines}
 *Total: ₹${totalPrice.toFixed(2)}*`
@@ -44,7 +45,11 @@ function Cart() {
   const [customer, setCustomer] = useState({ name: '', phone: '' })
   const [ordered, setOrdered] = useState(false)
   const router = useRouter()
-  const storeSettings = loadSettings()
+  const [storeSettings, setStoreSettings] = useState(DEFAULT_SETTINGS)
+
+  useEffect(() => {
+    api.get('/settings').then(r => setStoreSettings(r.data)).catch(() => {})
+  }, [])
 
   const inputCls = "w-full px-4 py-3 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500 text-slate-900 text-sm bg-white transition-all"
 

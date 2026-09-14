@@ -1,42 +1,51 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import api from '@/services/api'
 
-const DEFAULTS = {
-  name: 'Kuldevi Stationers',
-  tagline: 'Quality Paper & Stationery Products',
-  address: 'Bengaluru, Karnataka - 560001',
+export const DEFAULT_SETTINGS = {
+  businessName: 'Kuldevi Stationery',
+  address: '',
   phone: '',
-  email: 'info@kuldevistationers.com',
+  email: '',
   gst: '',
-  hours: 'Mon–Sat: 9am–8pm',
+  taxRate: 0,
+  currency: 'INR',
+  invoicePrefix: 'KS',
+  invoiceSeq: 0,
 }
 
-const STORAGE_KEY = 'kuldevi_store_settings'
-
-export function loadSettings() {
-  if (typeof window === 'undefined') return DEFAULTS
-  try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || DEFAULTS
-  } catch {
-    return DEFAULTS
-  }
-}
-
-export default function StoreSettings() {
-  const [settings, setSettings] = useState(DEFAULTS)
+export default function StoreSettings({ settings: settingsProp, onSaved }) {
+  const [settings, setSettings] = useState(settingsProp || DEFAULT_SETTINGS)
+  const [loading, setLoading] = useState(!settingsProp)
+  const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
 
   useEffect(() => {
-    setSettings(loadSettings())
-  }, [])
+    if (settingsProp) { setSettings(settingsProp); setLoading(false); return }
+    api.get('/settings').then(r => setSettings(r.data)).catch(() => {}).finally(() => setLoading(false))
+  }, [settingsProp])
 
   const update = (key, val) => setSettings(p => ({ ...p, [key]: val }))
 
-  const save = () => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings))
-    setSaved(true)
-    setTimeout(() => setSaved(false), 2500)
+  const save = async () => {
+    setSaving(true)
+    try {
+      const { data } = await api.put('/settings', settings)
+      setSettings(data)
+      onSaved?.(data)
+      setSaved(true)
+      setTimeout(() => setSaved(false), 2500)
+    } catch (error) {
+      console.error('Error saving settings:', error)
+      alert('Failed to save settings.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (loading) {
+    return <div className="py-12 text-center text-slate-500 font-semibold animate-pulse">Loading Settings...</div>
   }
 
   const inputCls = "w-full px-4 py-3 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900 text-slate-900 text-sm bg-white"
@@ -45,7 +54,7 @@ export default function StoreSettings() {
   const Field = ({ label, k, placeholder, type = 'text' }) => (
     <div>
       <label className={labelCls}>{label}</label>
-      <input type={type} value={settings[k]} onChange={e => update(k, e.target.value)}
+      <input type={type} value={settings[k] ?? ''} onChange={e => update(k, e.target.value)}
         className={inputCls} placeholder={placeholder} />
     </div>
   )
@@ -54,13 +63,12 @@ export default function StoreSettings() {
     <div className="space-y-6 max-w-2xl">
       <div>
         <h2 className="text-xl font-bold text-blue-950">Store Settings</h2>
-        <p className="text-slate-500 text-sm">Used in invoices and site footer.</p>
+        <p className="text-slate-500 text-sm">Used in invoices, tax calculation, and site footer.</p>
       </div>
 
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
         <h3 className="font-bold text-blue-950 text-sm uppercase tracking-wide border-b border-slate-100 pb-3">Business Info</h3>
-        <Field label="Store Name" k="name" placeholder="Kuldevi Stationers" />
-        <Field label="Tagline" k="tagline" placeholder="Quality Paper & Stationery Products" />
+        <Field label="Store Name" k="businessName" placeholder="Kuldevi Stationery" />
         <Field label="Full Address" k="address" placeholder="Street, City, Pincode" />
         <Field label="GST Number" k="gst" placeholder="Optional" />
       </div>
@@ -69,13 +77,23 @@ export default function StoreSettings() {
         <h3 className="font-bold text-blue-950 text-sm uppercase tracking-wide border-b border-slate-100 pb-3">Contact</h3>
         <Field label="WhatsApp / Phone" k="phone" placeholder="+91 98765 43210" type="tel" />
         <Field label="Email" k="email" placeholder="info@..." type="email" />
-        <Field label="Business Hours" k="hours" placeholder="Mon–Sat: 9am–8pm" />
+      </div>
+
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+        <h3 className="font-bold text-blue-950 text-sm uppercase tracking-wide border-b border-slate-100 pb-3">Billing</h3>
+        <div className="grid grid-cols-2 gap-4">
+          <Field label="Tax Rate (%)" k="taxRate" placeholder="0" type="number" />
+          <Field label="Invoice Prefix" k="invoicePrefix" placeholder="KS" />
+        </div>
+        <p className="text-xs text-slate-400">
+          Next invoice number: <span className="font-mono font-semibold text-slate-600">{settings.invoicePrefix}-{String((settings.invoiceSeq || 0) + 1).padStart(5, '0')}</span>
+        </p>
       </div>
 
       <div className="flex items-center gap-3">
-        <button onClick={save}
-          className="px-8 py-3 bg-blue-950 hover:bg-blue-900 text-white font-bold rounded-xl shadow-lg transition-all duration-200 hover:scale-105">
-          Save Settings
+        <button onClick={save} disabled={saving}
+          className="px-8 py-3 bg-blue-950 hover:bg-blue-900 text-white font-bold rounded-xl shadow-lg transition-all duration-200 hover:scale-105 disabled:opacity-60 disabled:hover:scale-100">
+          {saving ? 'Saving...' : 'Save Settings'}
         </button>
         {saved && (
           <span className="flex items-center gap-1.5 text-green-600 text-sm font-medium">

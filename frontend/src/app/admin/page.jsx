@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import AuthGate from '@/components/AuthGate'
 import DashboardHome from '@/components/admin/DashboardHome'
@@ -10,12 +10,13 @@ import InventoryManager from '@/components/admin/InventoryManager'
 import CustomerManager from '@/components/admin/CustomerManager'
 import CouponManager from '@/components/admin/CouponManager'
 import InvoiceBuilder from '@/components/admin/InvoiceBuilder'
-import StoreSettings, { loadSettings } from '@/components/admin/StoreSettings'
+import StoreSettings, { DEFAULT_SETTINGS } from '@/components/admin/StoreSettings'
 import SupplierManager from '@/components/admin/SupplierManager'
 import PurchaseManager from '@/components/admin/PurchaseManager'
 import ComingSoon from '@/components/admin/ComingSoon'
 import { Icon } from '@/components/admin/icons'
 import { useAuth } from '@/context/AuthContext'
+import api from '@/services/api'
 
 const MENU_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
@@ -44,8 +45,12 @@ function AdminDashboard() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const { logout, username } = useAuth()
   const router = useRouter()
-  const storeSettings = loadSettings()
+  const [storeSettings, setStoreSettings] = useState(DEFAULT_SETTINGS)
   const activeItem = MENU_ITEMS.find(m => m.id === activeTab)
+
+  useEffect(() => {
+    api.get('/settings').then(r => setStoreSettings(r.data)).catch(() => {})
+  }, [])
 
   const handleLogout = () => {
     logout()
@@ -61,7 +66,7 @@ function AdminDashboard() {
       case 'customers': return <CustomerManager />
       case 'coupons': return <CouponManager />
       case 'invoice': return <InvoiceBuilder storeSettings={storeSettings} />
-      case 'settings': return <StoreSettings />
+      case 'settings': return <StoreSettings settings={storeSettings} onSaved={setStoreSettings} />
       case 'purchases': return <PurchaseManager />
       case 'suppliers': return <SupplierManager />
       case 'payments':
@@ -77,7 +82,7 @@ function AdminDashboard() {
 
       {/* Mobile Header (Visible on Mobile) */}
       <div className="md:hidden bg-blue-950 text-white p-4 flex items-center justify-between shadow-md z-20">
-        <div className="font-bold text-lg">{storeSettings.name} Admin</div>
+        <div className="font-bold text-lg">{storeSettings.businessName} Admin</div>
         <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="p-2">
           {mobileMenuOpen ? '✖' : '☰'}
         </button>
@@ -86,9 +91,9 @@ function AdminDashboard() {
       {/* Sidebar Navigation */}
       <aside className={`${mobileMenuOpen ? 'block' : 'hidden'} md:block w-full md:w-64 bg-blue-950 flex-shrink-0 h-auto md:h-screen sticky top-0 z-10 flex flex-col`}>
         <div className="p-6 hidden md:flex items-center gap-3">
-          <img src="/logo.png" alt={storeSettings.name} className="w-10 h-10 rounded-xl object-cover shadow-md shrink-0" />
+          <img src="/logo.png" alt={storeSettings.businessName} className="w-10 h-10 rounded-xl object-cover shadow-md shrink-0" />
           <div className="min-w-0">
-            <h1 className="font-bold text-white text-sm leading-tight truncate">{storeSettings.name}</h1>
+            <h1 className="font-bold text-white text-sm leading-tight truncate">{storeSettings.businessName}</h1>
             <p className="text-[10px] text-blue-300 font-semibold mt-0.5 uppercase tracking-wide">Admin Portal</p>
           </div>
         </div>

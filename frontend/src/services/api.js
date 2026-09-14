@@ -65,6 +65,11 @@ const api = {
       return http('put', `/coupons/${id}/toggle`, body)
     }
 
+    // PUT /settings → /settings (singleton, no id)
+    if (resource === 'settings') {
+      return http('put', '/settings', body)
+    }
+
     return http('put', `/${resource}/${id}`, body)
   },
 

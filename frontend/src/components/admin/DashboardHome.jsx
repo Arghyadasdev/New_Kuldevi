@@ -22,12 +22,15 @@ export default function DashboardHome({ onNavigate }) {
   const [data, setData] = useState(null)
   const [products, setProducts] = useState([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
 
   useEffect(() => {
     fetchAnalytics()
   }, [])
 
   const fetchAnalytics = async () => {
+    setLoading(true)
+    setError(null)
     try {
       const [analyticsRes, customersRes, productsRes] = await Promise.all([
         api.get('/orders/analytics/dashboard'),
@@ -44,6 +47,9 @@ export default function DashboardHome({ onNavigate }) {
       })
     } catch (err) {
       console.error('Failed to fetch analytics', err)
+      setError(err?.response?.status === 401
+        ? 'Your session expired. Please log out and log back in.'
+        : 'Failed to load dashboard data.')
     } finally {
       setLoading(false)
     }
@@ -51,6 +57,17 @@ export default function DashboardHome({ onNavigate }) {
 
   if (loading) {
     return <div className="py-12 text-center text-slate-500 font-semibold animate-pulse">Loading Analytics...</div>
+  }
+
+  if (error || !data) {
+    return (
+      <div className="py-16 text-center">
+        <p className="text-red-600 font-semibold mb-3">{error || 'Failed to load dashboard data.'}</p>
+        <button onClick={fetchAnalytics} className="px-4 py-2 text-sm font-semibold rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors">
+          Retry
+        </button>
+      </div>
+    )
   }
 
   // Mock day-of-week split for visual shape (no historical time-series data yet)

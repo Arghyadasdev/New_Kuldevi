@@ -434,3 +434,38 @@ create policy "Admins manage audit logs"
 -- (ProductCard, cart, wishlist, etc.) is untouched.
 -- ════════════════════════════════════════════════════════════
 alter table products add column if not exists images text[] not null default '{}';
+
+-- ════════════════════════════════════════════════════════════
+-- Phase C — Persisted invoices: walk-in customer details (no
+-- account/customer_id for manual invoices), atomic numbering.
+-- Locks the settings row so two concurrent invoice creations can
+-- never get the same number. Restricted to service_role, same
+-- reasoning as apply_stock_movement.
+-- ════════════════════════════════════════════════════════════
+alter table invoices add column if not exists customer_name text;
+alter table invoices add column if not exists customer_phone text;
+alter table invoices add column if not exists customer_address text;
+
+create or replace function next_invoice_number()
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_prefix text;
+  v_seq integer;
+begin
+  select invoice_prefix, invoice_seq + 1 into v_prefix, v_seq
+  from settings where id = 1 for update;
+
+  update settings set invoice_seq = v_seq where id = 1;
+
+  return v_prefix || '-' || lpad(v_seq::text, 5, '0');
+end;
+$$;
+
+revoke execute on function next_invoice_number() from public;
+revoke execute on function next_invoice_number() from anon;
+revoke execute on function next_invoice_number() from authenticated;
+grant execute on function next_invoice_number() to service_role;

@@ -1,7 +1,8 @@
 'use client'
 
+import { useState, useEffect } from 'react'
 import { usePathname } from 'next/navigation'
-import { loadSettings } from './admin/StoreSettings'
+import api from '@/services/api'
 
 function toDialNumber(phone) {
   const digits = phone.replace(/\D/g, '')
@@ -11,9 +12,14 @@ function toDialNumber(phone) {
 
 export default function FloatingContact() {
   const pathname = usePathname()
+  const [phone, setPhone] = useState(null)
+
+  useEffect(() => {
+    api.get('/settings').then(r => setPhone(r.data.phone || null)).catch(() => {})
+  }, [])
+
   if (pathname?.startsWith('/admin')) return null
 
-  const { phone } = loadSettings()
   const dialNumber = phone ? toDialNumber(phone) : null
   if (!dialNumber) return null
 
