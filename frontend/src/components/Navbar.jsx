@@ -38,9 +38,7 @@ function Navbar() {
 
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2 shrink-0">
-            <span className="w-8 h-8 rounded-full bg-blue-950 text-white flex items-center justify-center font-bold text-sm">
-              K
-            </span>
+            <img src="/logo.png" alt="Kuldevi Stationery" className="w-10 h-10 rounded-full object-cover" />
             <span className="font-semibold text-blue-950 leading-tight hidden sm:block" style={{ fontFamily: "'Playfair Display', serif" }}>
               Kuldevi Stationery
             </span>

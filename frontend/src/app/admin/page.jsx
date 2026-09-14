@@ -86,9 +86,7 @@ function AdminDashboard() {
       {/* Sidebar Navigation */}
       <aside className={`${mobileMenuOpen ? 'block' : 'hidden'} md:block w-full md:w-64 bg-blue-950 flex-shrink-0 h-auto md:h-screen sticky top-0 z-10 flex flex-col`}>
         <div className="p-6 hidden md:flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-blue-950 flex items-center justify-center font-bold text-xl shadow-md shrink-0">
-            {storeSettings.name.charAt(0)}
-          </div>
+          <img src="/logo.png" alt={storeSettings.name} className="w-10 h-10 rounded-xl object-cover shadow-md shrink-0" />
           <div className="min-w-0">
             <h1 className="font-bold text-white text-sm leading-tight truncate">{storeSettings.name}</h1>
             <p className="text-[10px] text-blue-300 font-semibold mt-0.5 uppercase tracking-wide">Admin Portal</p>

@@ -2,6 +2,7 @@ import './globals.css'
 import Providers from '@/components/Providers'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
+import FloatingContact from '@/components/FloatingContact'
 
 export const metadata = {
   title: 'Kuldevi Stationery | ಕುಲದೇವಿ ಸ್ಟೇಷನರಿ - ಬೆಂಗಳೂರು',
@@ -25,6 +26,7 @@ export default function RootLayout({ children }) {
             <main className="flex-grow">{children}</main>
             <Footer />
           </div>
+          <FloatingContact />
         </Providers>
       </body>
     </html>
