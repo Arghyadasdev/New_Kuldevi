@@ -11,6 +11,7 @@ import { useAuth } from '@/context/AuthContext'
 function ProductDetails() {
   const { id } = useParams()
   const [product, setProduct] = useState(null)
+  const [selectedImage, setSelectedImage] = useState(null)
   const [reviews, setReviews] = useState([])
   const [loading, setLoading] = useState(true)
   const [qty, setQty] = useState(1)
@@ -31,9 +32,10 @@ function ProductDetails() {
     try {
       const [prodRes, revRes] = await Promise.all([
         api.get(`/products/${id}`),
-        api.get(`/reviews/product/${id}`)
+        api.get(`/reviews/${id}`)
       ])
       setProduct(prodRes.data)
+      setSelectedImage(prodRes.data.image)
       setReviews(revRes.data)
     } catch (error) {
       console.error(error)
@@ -57,7 +59,7 @@ function ProductDetails() {
     e.preventDefault()
     setSubmittingReview(true)
     try {
-      await api.post(`/reviews/product/${id}`, reviewForm)
+      await api.post('/reviews', { productId: id, ...reviewForm })
       setReviewForm({ rating: 5, comment: '' })
       fetchProductAndReviews() // Refresh to show new review and updated average
     } catch (error) {
@@ -93,6 +95,7 @@ function ProductDetails() {
   }
 
   const isOutOfStock = product.stock === 0
+  const galleryImages = [...new Set([product.image, ...(product.images || [])].filter(Boolean))]
 
   // Render Stars helper
   const renderStars = (rating) => {
@@ -135,19 +138,35 @@ function ProductDetails() {
           <div className="md:grid md:grid-cols-2">
 
             {/* Image panel */}
-            <div className="relative bg-slate-50 flex items-center justify-center min-h-[400px] md:min-h-[520px] overflow-hidden">
-              {product.image ? (
-                <img src={product.image} alt={product.name} className="w-full h-full object-cover" />
-              ) : (
-                <div className="flex flex-col items-center gap-3 relative z-10">
-                  <span className="text-9xl">📦</span>
-                  <span className="text-slate-400 text-sm">No image</span>
-                </div>
-              )}
+            <div>
+              <div className="relative bg-slate-50 flex items-center justify-center min-h-[400px] md:min-h-[520px] overflow-hidden">
+                {selectedImage ? (
+                  <img src={selectedImage} alt={product.name} className="w-full h-full object-cover" />
+                ) : (
+                  <div className="flex flex-col items-center gap-3 relative z-10">
+                    <span className="text-9xl">📦</span>
+                    <span className="text-slate-400 text-sm">No image</span>
+                  </div>
+                )}
 
-              {isOutOfStock && (
-                <div className="absolute top-5 left-5 px-4 py-2 bg-red-600 text-white font-bold rounded-full text-sm shadow-lg">
-                  Out of Stock
+                {isOutOfStock && (
+                  <div className="absolute top-5 left-5 px-4 py-2 bg-red-600 text-white font-bold rounded-full text-sm shadow-lg">
+                    Out of Stock
+                  </div>
+                )}
+              </div>
+
+              {galleryImages.length > 1 && (
+                <div className="flex gap-2 p-4 overflow-x-auto">
+                  {galleryImages.map((url, index) => (
+                    <button key={url} onClick={() => setSelectedImage(url)}
+                      className={`shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 transition-colors ${
+                        selectedImage === url ? 'border-blue-950' : 'border-transparent hover:border-slate-300'
+                      }`}
+                    >
+                      <img src={url} alt={`${product.name} ${index + 1}`} className="w-full h-full object-cover" />
+                    </button>
+                  ))}
                 </div>
               )}
             </div>

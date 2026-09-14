@@ -53,6 +53,7 @@ export async function POST(request) {
         stock: body.stock,
         sku: body.sku,
         image: body.image,
+        images: body.images || [],
       })
       .select()
       .single()

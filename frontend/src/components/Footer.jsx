@@ -1,11 +1,15 @@
 'use client'
 
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { useLang } from '@/context/LangContext'
 
 function Footer() {
   const currentYear = new Date().getFullYear()
   const { t } = useLang()
+  const pathname = usePathname()
+
+  if (pathname?.startsWith('/admin')) return null
 
   return (
     <footer className="bg-primary-950 text-white">

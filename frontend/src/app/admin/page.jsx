@@ -11,18 +11,33 @@ import CustomerManager from '@/components/admin/CustomerManager'
 import CouponManager from '@/components/admin/CouponManager'
 import InvoiceBuilder from '@/components/admin/InvoiceBuilder'
 import StoreSettings, { loadSettings } from '@/components/admin/StoreSettings'
+import SupplierManager from '@/components/admin/SupplierManager'
+import PurchaseManager from '@/components/admin/PurchaseManager'
+import ComingSoon from '@/components/admin/ComingSoon'
+import { Icon } from '@/components/admin/icons'
 import { useAuth } from '@/context/AuthContext'
 
 const MENU_ITEMS = [
-  { id: 'dashboard', label: 'Dashboard', icon: '📈' },
-  { id: 'orders', label: 'Orders', icon: '🛍️' },
-  { id: 'products', label: 'Products', icon: '📦' },
-  { id: 'inventory', label: 'Inventory', icon: '📊' },
-  { id: 'customers', label: 'Customers', icon: '👥' },
-  { id: 'coupons', label: 'Coupons', icon: '🎟️' },
-  { id: 'invoice', label: 'Invoices', icon: '🧾' },
-  { id: 'settings', label: 'Settings', icon: '⚙️' },
+  { id: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
+  { id: 'orders', label: 'Sales', icon: 'sales' },
+  { id: 'invoice', label: 'Invoices', icon: 'invoices' },
+  { id: 'purchases', label: 'Purchases', icon: 'purchases' },
+  { id: 'products', label: 'Products', icon: 'products' },
+  { id: 'inventory', label: 'Inventory', icon: 'inventory' },
+  { id: 'customers', label: 'Customers', icon: 'customers' },
+  { id: 'suppliers', label: 'Suppliers', icon: 'suppliers' },
+  { id: 'payments', label: 'Payments', icon: 'payments', soon: true },
+  { id: 'expenses', label: 'Expenses', icon: 'expenses', soon: true },
+  { id: 'coupons', label: 'Coupons', icon: 'coupons' },
+  { id: 'reports', label: 'Reports', icon: 'reports', soon: true },
+  { id: 'settings', label: 'Settings', icon: 'settings' },
 ]
+
+const SOON_NOTE = {
+  payments: 'A shared log of money received from customers and paid to suppliers.',
+  expenses: 'Track rent, utilities, transport, and other operating costs.',
+  reports: 'Sales, purchase, inventory, and profit & loss reports with CSV export.',
+}
 
 function AdminDashboard() {
   const [activeTab, setActiveTab] = useState('dashboard')
@@ -30,6 +45,7 @@ function AdminDashboard() {
   const { logout, username } = useAuth()
   const router = useRouter()
   const storeSettings = loadSettings()
+  const activeItem = MENU_ITEMS.find(m => m.id === activeTab)
 
   const handleLogout = () => {
     logout()
@@ -38,7 +54,7 @@ function AdminDashboard() {
 
   const renderContent = () => {
     switch (activeTab) {
-      case 'dashboard': return <DashboardHome />
+      case 'dashboard': return <DashboardHome onNavigate={setActiveTab} />
       case 'orders': return <OrdersManager />
       case 'products': return <ProductManager />
       case 'inventory': return <InventoryManager />
@@ -46,7 +62,13 @@ function AdminDashboard() {
       case 'coupons': return <CouponManager />
       case 'invoice': return <InvoiceBuilder storeSettings={storeSettings} />
       case 'settings': return <StoreSettings />
-      default: return <DashboardHome />
+      case 'purchases': return <PurchaseManager />
+      case 'suppliers': return <SupplierManager />
+      case 'payments':
+      case 'expenses':
+      case 'reports':
+        return <ComingSoon icon={activeTab} title={`${activeItem.label} — coming soon`} note={SOON_NOTE[activeTab]} />
+      default: return <DashboardHome onNavigate={setActiveTab} />
     }
   }
 
@@ -62,16 +84,18 @@ function AdminDashboard() {
       </div>
 
       {/* Sidebar Navigation */}
-      <aside className={`${mobileMenuOpen ? 'block' : 'hidden'} md:block w-full md:w-64 bg-white border-r border-slate-200 shadow-sm flex-shrink-0 h-auto md:h-screen sticky top-0 z-10 flex flex-col`}>
-        <div className="p-6 border-b border-slate-100 hidden md:block">
-          <div className="w-10 h-10 rounded-xl bg-blue-950 text-white flex items-center justify-center font-bold text-xl mb-3 shadow-md">
+      <aside className={`${mobileMenuOpen ? 'block' : 'hidden'} md:block w-full md:w-64 bg-blue-950 flex-shrink-0 h-auto md:h-screen sticky top-0 z-10 flex flex-col`}>
+        <div className="p-6 hidden md:flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-blue-950 flex items-center justify-center font-bold text-xl shadow-md shrink-0">
             {storeSettings.name.charAt(0)}
           </div>
-          <h1 className="font-bold text-blue-950 text-lg leading-tight">{storeSettings.name}</h1>
-          <p className="text-xs text-slate-500 font-semibold mt-1 uppercase tracking-wide">Admin Portal</p>
+          <div className="min-w-0">
+            <h1 className="font-bold text-white text-sm leading-tight truncate">{storeSettings.name}</h1>
+            <p className="text-[10px] text-blue-300 font-semibold mt-0.5 uppercase tracking-wide">Admin Portal</p>
+          </div>
         </div>
 
-        <nav className="p-4 space-y-1 flex-1 overflow-y-auto">
+        <nav className="px-3 py-2 space-y-1 flex-1 overflow-y-auto">
           {MENU_ITEMS.map(item => (
             <button
               key={item.id}
@@ -79,43 +103,74 @@ function AdminDashboard() {
                 setActiveTab(item.id)
                 setMobileMenuOpen(false)
               }}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all ${
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all ${
                 activeTab === item.id
-                ? 'bg-blue-50 text-blue-700 shadow-sm'
-                : 'text-slate-600 hover:bg-slate-50 hover:text-blue-950'
+                ? 'bg-white/10 text-white'
+                : 'text-blue-200 hover:bg-white/5 hover:text-white'
               }`}
             >
-              <span className="text-lg">{item.icon}</span>
-              {item.label}
+              <Icon name={item.icon} className="w-5 h-5 shrink-0" />
+              <span className="truncate">{item.label}</span>
+              {item.soon && (
+                <span className="ml-auto text-[9px] font-bold uppercase tracking-wide text-blue-300/70 bg-white/5 px-1.5 py-0.5 rounded">Soon</span>
+              )}
             </button>
           ))}
         </nav>
 
-        <div className="p-4 border-t border-slate-100">
+        <div className="p-4 border-t border-white/10">
           <div className="flex items-center gap-3 mb-4 px-2">
-            <div className="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-sm font-bold border border-slate-200">
+            <div className="w-8 h-8 rounded-full bg-white/10 text-white flex items-center justify-center text-sm font-bold">
               {username?.charAt(0).toUpperCase()}
             </div>
-            <div>
-              <p className="text-xs font-bold text-slate-700">{username}</p>
-              <p className="text-[10px] text-slate-500 uppercase">Administrator</p>
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-white truncate">{username}</p>
+              <p className="text-[10px] text-blue-300 uppercase">Administrator</p>
             </div>
           </div>
           <button
             onClick={handleLogout}
-            className="w-full py-2.5 rounded-lg text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 transition-colors"
+            className="w-full py-2.5 rounded-lg text-xs font-bold text-red-300 bg-red-500/10 hover:bg-red-500/20 transition-colors"
           >
             Sign Out
           </button>
         </div>
       </aside>
 
-      {/* Main Content Area */}
-      <main className="flex-1 p-4 md:p-8 overflow-y-auto w-full max-w-[100vw] md:max-w-none">
-        <div className="max-w-6xl mx-auto">
-          {renderContent()}
-        </div>
-      </main>
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Top Bar (Desktop) */}
+        <header className="hidden md:flex items-center gap-4 bg-white border-b border-slate-200 px-8 py-4">
+          <div className="flex-1 max-w-md relative">
+            <Icon name="search" className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              placeholder="Search products, customers, invoices..."
+              className="w-full pl-9 pr-4 py-2 text-sm rounded-lg bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-400"
+            />
+          </div>
+          <div className="flex items-center gap-4 ml-auto">
+            <button className="relative p-2 text-slate-500 hover:text-blue-950 hover:bg-slate-50 rounded-lg transition-colors" aria-label="Notifications">
+              <Icon name="bell" className="w-5 h-5" />
+            </button>
+            <div className="flex items-center gap-2 pl-4 border-l border-slate-200">
+              <div className="w-9 h-9 rounded-full bg-blue-950 text-white flex items-center justify-center text-sm font-bold">
+                {username?.charAt(0).toUpperCase()}
+              </div>
+              <div className="text-left">
+                <p className="text-sm font-bold text-slate-800 leading-tight">{username}</p>
+                <p className="text-[11px] text-slate-500">Admin</p>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        {/* Main Content Area */}
+        <main className="flex-1 p-4 md:p-8 overflow-y-auto w-full max-w-[100vw] md:max-w-none">
+          <div className="max-w-6xl mx-auto">
+            {renderContent()}
+          </div>
+        </main>
+      </div>
 
     </div>
   )

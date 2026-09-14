@@ -37,6 +37,7 @@ export async function PUT(request, { params }) {
         stock: body.stock,
         sku: body.sku,
         image: body.image,
+        images: body.images || [],
         updated_at: new Date().toISOString(),
       })
       .eq('id', id)

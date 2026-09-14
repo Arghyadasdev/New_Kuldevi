@@ -5,7 +5,7 @@ import axios from 'axios'
 import api from '@/services/api'
 import { supabase } from '@/lib/supabaseClient'
 
-const EMPTY_FORM = { name: '', description: '', price: '', category: '', stock: '', sku: '', image: '' }
+const EMPTY_FORM = { name: '', description: '', price: '', category: '', stock: '', sku: '', image: '', images: [] }
 
 export default function ProductManager() {
   const [products, setProducts] = useState([])
@@ -17,7 +17,9 @@ export default function ProductManager() {
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [imagePreview, setImagePreview] = useState('')
+  const [uploadingGallery, setUploadingGallery] = useState(false)
   const fileInputRef = useRef(null)
+  const galleryInputRef = useRef(null)
 
   useEffect(() => { fetchData() }, [])
 
@@ -79,12 +81,42 @@ export default function ProductManager() {
     }
   }
 
+  const handleGalleryUpload = async (e) => {
+    const files = Array.from(e.target.files || [])
+    if (files.length === 0) return
+    setUploadingGallery(true)
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      const uploaded = []
+      for (const file of files) {
+        const galleryFormData = new FormData()
+        galleryFormData.append('image', file)
+        const { data } = await axios.post('/api/upload', galleryFormData, {
+          headers: { Authorization: `Bearer ${session?.access_token}`, 'Content-Type': 'multipart/form-data' }
+        })
+        uploaded.push(data.url)
+      }
+      setFormData(prev => ({ ...prev, images: [...prev.images, ...uploaded] }))
+    } catch (err) {
+      console.error('Gallery upload failed:', err)
+      alert('One or more images failed to upload.')
+    } finally {
+      setUploadingGallery(false)
+      if (galleryInputRef.current) galleryInputRef.current.value = ''
+    }
+  }
+
+  const removeGalleryImage = (index) => {
+    setFormData(prev => ({ ...prev, images: prev.images.filter((_, i) => i !== index) }))
+  }
+
   const handleEdit = (product) => {
     setEditingProduct(product)
     setFormData({
       name: product.name, description: product.description,
       price: product.price, category: product.category,
-      stock: product.stock, sku: product.sku || '', image: product.image || ''
+      stock: product.stock, sku: product.sku || '', image: product.image || '',
+      images: product.images || [],
     })
     setImagePreview(product.image || '')
     setShowForm(true)
@@ -188,6 +220,35 @@ export default function ProductManager() {
                   </label>
                   {imagePreview && (
                     <img src={imagePreview} alt="Preview" className="h-24 w-24 object-cover rounded-xl border border-slate-200 shadow-sm" />
+                  )}
+                </div>
+              </div>
+              <div className="md:col-span-2">
+                <label className={labelCls}>Gallery Images (additional photos)</label>
+                <div className="space-y-2">
+                  <label className={`flex items-center gap-3 cursor-pointer w-full px-4 py-2.5 border-2 border-dashed rounded-xl transition-all ${
+                    uploadingGallery ? 'border-amber-400 bg-amber-50' : 'border-slate-200 hover:border-blue-900 bg-white'
+                  }`}>
+                    <input ref={galleryInputRef} type="file" accept="image/*" multiple onChange={handleGalleryUpload} className="hidden" disabled={uploadingGallery} />
+                    <span className="flex items-center gap-2 text-slate-500 text-sm">
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                      </svg>
+                      {uploadingGallery ? 'Uploading...' : 'Add gallery images (select multiple)'}
+                    </span>
+                  </label>
+                  {formData.images.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {formData.images.map((url, index) => (
+                        <div key={url} className="relative">
+                          <img src={url} alt={`Gallery ${index + 1}`} className="h-16 w-16 object-cover rounded-lg border border-slate-200 shadow-sm" />
+                          <button type="button" onClick={() => removeGalleryImage(index)}
+                            className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-red-500 text-white text-xs leading-none flex items-center justify-center shadow">
+                            ×
+                          </button>
+                        </div>
+                      ))}
+                    </div>
                   )}
                 </div>
               </div>

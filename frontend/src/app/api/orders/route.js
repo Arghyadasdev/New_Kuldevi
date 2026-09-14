@@ -15,6 +15,7 @@ export async function POST(request) {
     }
 
     const supabase = supabaseForRequest(request)
+    const admin = supabaseAdmin()
 
     // Verify prices and calculate total (to prevent frontend tampering)
     let totalAmount = 0
@@ -41,13 +42,6 @@ export async function POST(request) {
         quantity: item.quantity,
       })
       totalAmount += product.price * item.quantity
-
-      // Deduct stock immediately
-      const { error: stockError } = await supabase
-        .from('products')
-        .update({ stock: product.stock - item.quantity })
-        .eq('id', product.id)
-      if (stockError) throw stockError
     }
 
     const { data: order, error } = await supabase
@@ -62,6 +56,25 @@ export async function POST(request) {
       .select()
       .single()
     if (error) throw error
+
+    // Deduct stock via the shared RPC (row-locked, rejects negative stock,
+    // writes a stock_movements record) rather than a raw per-item update.
+    // If any item fails partway (e.g. concurrent order took the last unit),
+    // compensate by deleting the order rather than leaving it stock-less.
+    for (const item of orderItems) {
+      const { error: stockError } = await admin.rpc('apply_stock_movement', {
+        p_product_id: item.product,
+        p_delta: -item.quantity,
+        p_type: 'SALE',
+        p_reference_type: 'order',
+        p_reference_id: order.id,
+        p_note: null,
+      })
+      if (stockError) {
+        await admin.from('orders').delete().eq('id', order.id)
+        throw stockError
+      }
+    }
 
     return NextResponse.json(toCamel(order), { status: 201 })
   } catch (error) {

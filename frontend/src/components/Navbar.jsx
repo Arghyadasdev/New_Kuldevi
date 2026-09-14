@@ -9,18 +9,11 @@ import { useCart } from '@/context/CartContext'
 
 function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
-  const [scrolled, setScrolled] = useState(false)
   const { isAdmin, username, logout, isCustomer, customerName, customerLogout } = useAuth()
   const { t, lang, toggle } = useLang()
   const { totalItems } = useCart()
   const router = useRouter()
   const pathname = usePathname()
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 20)
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
 
   useEffect(() => { setIsMenuOpen(false) }, [pathname])
 
@@ -39,13 +32,19 @@ function Navbar() {
   const isActive = (path) => pathname === path
 
   return (
-    <nav className={`sticky top-0 z-50 transition-all duration-300 ${
-      scrolled
-        ? 'bg-white/95 backdrop-blur-md shadow-lg border-b border-slate-200'
-        : 'bg-white border-b border-slate-200'
-    }`}>
+    <nav className="sticky top-4 z-50 mx-4 rounded-2xl bg-white/30 backdrop-blur-xl backdrop-saturate-150 border border-white/40 shadow-lg shadow-black/5">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="flex items-center justify-between h-16">
+
+          {/* Logo */}
+          <Link href="/" className="flex items-center gap-2 shrink-0">
+            <span className="w-8 h-8 rounded-full bg-blue-950 text-white flex items-center justify-center font-bold text-sm">
+              K
+            </span>
+            <span className="font-semibold text-blue-950 leading-tight hidden sm:block" style={{ fontFamily: "'Playfair Display', serif" }}>
+              Kuldevi Stationery
+            </span>
+          </Link>
 
           {/* Desktop nav */}
           <div className="hidden md:flex items-center gap-1">
