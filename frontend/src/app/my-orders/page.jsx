@@ -40,7 +40,7 @@ export default function MyOrders() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-12">
+    <div className="max-w-[1800px] mx-auto px-4 sm:px-6 py-12">
       <h1 className="text-3xl font-bold text-blue-950 mb-2">My Orders</h1>
       <p className="text-slate-500 mb-8">Track and review your past purchases.</p>
 

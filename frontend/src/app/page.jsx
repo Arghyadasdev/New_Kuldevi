@@ -76,7 +76,7 @@ function Home() {
         <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent z-10" />
 
         {/* Content */}
-        <div className="relative z-20 flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 grid lg:grid-cols-2 gap-12 items-center w-full">
+        <div className="relative z-20 flex-grow max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 py-24 grid lg:grid-cols-2 gap-12 items-center w-full">
           <div>
             <span className="inline-block bg-amber-500/20 border border-amber-400/60 text-amber-300 px-4 py-2 rounded-full text-sm mb-6">
               ESTD. 2023 · Premium Stationery Brand
@@ -161,7 +161,7 @@ function Home() {
 
       {/* ── FEATURES ── */}
       <section className="py-20 bg-slate-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-14">
             <span className="text-amber-600 uppercase tracking-[0.2em] text-xs font-semibold">Why Us</span>
             <h3 className="text-4xl font-bold text-blue-950 mt-2 mb-4">Why Choose Kuldevi?</h3>
@@ -185,7 +185,7 @@ function Home() {
 
       {/* ── PRODUCTS ── */}
       <section id="products" className="py-24 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-14">
             <span className="text-amber-600 uppercase tracking-[0.2em] text-sm font-semibold">Our Collection</span>
             <h3 className="text-4xl font-bold text-blue-950 mt-3">Premium Stationery Products</h3>
@@ -262,7 +262,7 @@ function Home() {
 
       {/* ── CONTACT ── */}
       <section id="contact" className="py-24 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-2 gap-12">
+        <div className="max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-2 gap-12">
           <div>
             <span className="text-amber-600 uppercase tracking-[0.2em] text-sm font-semibold">Contact Us</span>
             <h3 className="text-5xl font-bold text-blue-950 mt-4 mb-6">Let's Connect</h3>

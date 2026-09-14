@@ -141,7 +141,7 @@ function ProductsView() {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
+      <div className="max-w-[1800px] mx-auto px-4 sm:px-6 py-10">
         <div className="flex flex-col lg:flex-row gap-8">
 
           {/* Sidebar */}

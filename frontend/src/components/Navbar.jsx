@@ -33,7 +33,7 @@ function Navbar() {
 
   return (
     <nav className="sticky top-4 z-50 mx-4 rounded-2xl bg-white/30 backdrop-blur-xl backdrop-saturate-150 border border-white/40 shadow-lg shadow-black/5">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+      <div className="max-w-[1800px] mx-auto px-4 sm:px-6">
         <div className="flex items-center justify-between h-16">
 
           {/* Logo */}

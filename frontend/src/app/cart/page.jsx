@@ -69,7 +69,7 @@ function Cart() {
       {/* Header */}
       <div className="bg-primary-950 border-b border-white/5">
         <div className="h-0.5 bg-gradient-to-r from-primary-600 via-gold-500 to-primary-600" />
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
+        <div className="max-w-[1800px] mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
           <div>
             <h1 className="text-white font-bold text-xl">Your Cart</h1>
             <p className="text-primary-400 text-xs font-kannada">ನಿಮ್ಮ ಕಾರ್ಟ್ · {totalItems} item{totalItems !== 1 ? 's' : ''}</p>
@@ -80,7 +80,7 @@ function Cart() {
         </div>
       </div>
 
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
+      <div className="max-w-[1800px] mx-auto px-4 sm:px-6 py-8">
         <div className="grid lg:grid-cols-3 gap-8">
 
           {/* Cart Items */}

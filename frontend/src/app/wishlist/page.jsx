@@ -41,7 +41,7 @@ export default function Wishlist() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
+    <div className="max-w-[1800px] mx-auto px-4 sm:px-6 py-12">
       <div className="flex items-center gap-3 mb-8">
         <h1 className="text-3xl font-bold text-slate-800">My Wishlist</h1>
         <span className="bg-red-100 text-red-600 px-3 py-1 rounded-full text-sm font-bold">

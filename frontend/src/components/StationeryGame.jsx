@@ -47,7 +47,7 @@ function StationeryGame() {
         <div className="absolute bottom-20 left-10 w-48 h-48 bg-primary-100 rounded-full blur-3xl opacity-60" />
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
+      <div className="max-w-[1800px] mx-auto px-4 sm:px-6 relative z-10">
         {/* Header */}
         <div className="text-center mb-12">
           <span className="inline-block px-4 py-1.5 rounded-full bg-primary-100 text-primary-700 text-xs font-bold uppercase tracking-widest mb-4">

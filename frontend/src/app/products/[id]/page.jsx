@@ -114,7 +114,7 @@ function ProductDetails() {
       {/* Breadcrumb bar */}
       <div className="bg-blue-950 border-b border-white/5">
         <div className="h-0.5 bg-gradient-to-r from-blue-800 via-amber-500 to-blue-800" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3">
+        <div className="max-w-[1800px] mx-auto px-4 sm:px-6 py-3">
           <nav className="flex items-center gap-2 text-xs">
             <Link href="/" className="text-blue-300 hover:text-amber-400 transition-colors">Home</Link>
             <span className="text-blue-700">/</span>
@@ -125,7 +125,7 @@ function ProductDetails() {
         </div>
       </div>
 
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10">
         <Link href="/products" className="inline-flex items-center gap-2 text-slate-500 hover:text-blue-900 mb-8 font-medium transition-colors text-sm group">
           <svg className="w-4 h-4 group-hover:-translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
