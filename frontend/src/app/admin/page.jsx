@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import AuthGate from '@/components/AuthGate'
 import DashboardHome from '@/components/admin/DashboardHome'
@@ -122,6 +123,9 @@ function AdminDashboard() {
         </nav>
 
         <div className="p-4 border-t border-white/10">
+          <Link href="/" className="block text-center py-2.5 mb-3 rounded-lg text-xs font-bold text-blue-200 bg-white/5 hover:bg-white/10 transition-colors">
+            View store
+          </Link>
           <div className="flex items-center gap-3 mb-4 px-2">
             <div className="w-8 h-8 rounded-full bg-white/10 text-white flex items-center justify-center text-sm font-bold">
               {username?.charAt(0).toUpperCase()}

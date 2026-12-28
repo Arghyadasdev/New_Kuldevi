@@ -4,21 +4,30 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/context/AuthContext'
+import Notice, { Spinner } from '@/components/Notice'
+import { rupees } from '@/lib/format'
 import api from '@/services/api'
+
+const STATUS_STYLE = {
+  Pending: 'bg-marigold text-ink',
+  Delivered: 'bg-[#0b6b3a] text-white',
+  Cancelled: 'bg-[#ece6e8] text-ink',
+}
 
 export default function MyOrders() {
   const [orders, setOrders] = useState([])
   const [loading, setLoading] = useState(true)
-  const { isCustomer } = useAuth()
+  const { isCustomer, loading: authLoading } = useAuth()
   const router = useRouter()
 
   useEffect(() => {
+    if (authLoading) return
     if (!isCustomer) {
       router.push('/customer-login')
       return
     }
     fetchMyOrders()
-  }, [isCustomer, router])
+  }, [authLoading, isCustomer, router])
 
   const fetchMyOrders = async () => {
     try {
@@ -31,76 +40,39 @@ export default function MyOrders() {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="min-h-[60vh] flex items-center justify-center">
-        <div className="w-10 h-10 border-4 border-slate-200 border-t-blue-900 rounded-full animate-spin"></div>
-      </div>
-    )
-  }
+  if (loading) return <Spinner label="Loading orders" />
 
   return (
-    <div className="max-w-[1800px] mx-auto px-4 sm:px-6 py-12">
-      <h1 className="text-3xl font-bold text-blue-950 mb-2">My Orders</h1>
-      <p className="text-slate-500 mb-8">Track and review your past purchases.</p>
-
+    <div className="wrap max-w-[960px] py-8 lg:py-12">
+      <h1 className="sign mb-8 text-3xl lg:text-5xl">My orders</h1>
       {orders.length === 0 ? (
-        <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center shadow-sm">
-          <div className="text-6xl mb-4">🛍️</div>
-          <h2 className="text-xl font-bold text-slate-800 mb-2">No orders yet</h2>
-          <p className="text-slate-500 mb-6">Looks like you haven't made any purchases.</p>
-          <Link href="/products" className="inline-block px-6 py-3 bg-blue-950 text-white font-bold rounded-xl shadow-lg hover:bg-blue-900 transition-all">
-            Start Shopping
-          </Link>
-        </div>
+        <Notice art="paper-products" title="No orders yet"
+          action={<Link href="/products" className="btn btn-primary">See all products</Link>} />
       ) : (
-        <div className="space-y-6">
+        <ul className="space-y-6">
           {orders.map(order => (
-            <div key={order._id} className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-              <div className="bg-slate-50 px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-4">
+            <li key={order._id} className="overflow-hidden rounded-2xl border border-line">
+              <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-maroon-tint px-5 py-4">
                 <div>
-                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Order Placed</p>
-                  <p className="font-bold text-slate-800">{new Date(order.createdAt).toLocaleDateString()}</p>
+                  <p className="text-lg font-extrabold">{new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+                  <p className="text-[15px] text-ink-soft">Order {order._id.slice(-8).toUpperCase()}</p>
                 </div>
-                <div>
-                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Total Amount</p>
-                  <p className="font-bold text-slate-800">₹{order.totalAmount.toFixed(2)}</p>
-                </div>
-                <div>
-                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Order ID</p>
-                  <p className="font-mono font-bold text-slate-800">#{order._id.slice(-8).toUpperCase()}</p>
-                </div>
-                <div>
-                  <span className={`inline-block px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider ${
-                    order.status === 'Pending' ? 'bg-amber-100 text-amber-800 border border-amber-200' :
-                    order.status === 'Delivered' ? 'bg-green-100 text-green-800 border border-green-200' :
-                    order.status === 'Cancelled' ? 'bg-red-100 text-red-800 border border-red-200' :
-                    'bg-blue-100 text-blue-800 border border-blue-200'
-                  }`}>
-                    {order.status}
-                  </span>
-                </div>
+                <span className={`rounded px-3 py-1 font-bold ${STATUS_STYLE[order.status] || 'bg-[#1f5fd0] text-white'}`}>{order.status}</span>
               </div>
-
-              <div className="p-6">
-                <div className="space-y-4">
-                  {order.items.map(item => (
-                    <div key={item.product} className="flex items-center justify-between border-b border-slate-50 pb-4 last:border-0 last:pb-0">
-                      <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 bg-slate-100 rounded-lg flex items-center justify-center text-xl">📦</div>
-                        <div>
-                          <p className="font-bold text-slate-900">{item.name}</p>
-                          <p className="text-sm text-slate-500">Qty: {item.quantity}</p>
-                        </div>
-                      </div>
-                      <p className="font-bold text-slate-800">₹{(item.price * item.quantity).toFixed(2)}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
+              <ul className="divide-y divide-line px-5">
+                {order.items.map(item => (
+                  <li key={item.product} className="flex justify-between gap-4 py-3 text-[17px]">
+                    <span className="min-w-0">{item.name} × {item.quantity}</span>
+                    <span className="shrink-0 font-semibold tabular-nums">{rupees(item.price * item.quantity)}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="flex items-baseline justify-between border-t border-line px-5 py-4 font-extrabold">
+                <span>Total</span><span className="text-2xl tabular-nums">{rupees(order.totalAmount)}</span>
+              </p>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </div>
   )

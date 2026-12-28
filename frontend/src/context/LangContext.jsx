@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useState } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
 
 const translations = {
   en: {
@@ -61,6 +61,24 @@ const translations = {
     newProduct: 'Add New Product',
     loadingDash: 'Loading dashboard...',
     years: 'Years of Excellence',
+    shopSub: 'Pens, notebooks, art and office supplies from our shop in Bengaluru. Order online or on WhatsApp.',
+    newInShop: 'New in the shop',
+    servicesTitle: 'For schools, offices and businesses too',
+    customPrinting: 'Custom printing',
+    customPrintingDesc: 'Personalised branding and stationery with your name or logo.',
+    bulkOrders: 'Bulk orders',
+    bulkOrdersDesc: 'Wholesale pricing for schools and offices.',
+    fastDelivery: 'Fast delivery',
+    fastDeliveryDesc: 'Quick, reliable delivery across locations.',
+    qualityDesc: 'High-grade paper and durable office products.',
+    aboutShort: 'From notebooks and pens to bulk office supplies and custom printed stationery, everything you need for school, office and business.',
+    contactTitle: 'Ask us anything',
+    contactSub: 'Wholesale rates, custom printing, or an item you cannot find here.',
+    searchPlaceholder: 'Search pens, notebooks, colours',
+    search: 'Search',
+    cart: 'Cart',
+    orders: 'My orders',
+    wishlist: 'Wishlist',
   },
   kn: {
     home: 'ಮನೆ',
@@ -120,6 +138,24 @@ const translations = {
     newProduct: 'ಹೊಸ ಉತ್ಪನ್ನ ಸೇರಿಸಿ',
     loadingDash: 'ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ಲೋಡ್ ಆಗುತ್ತಿದೆ...',
     years: 'ವರ್ಷಗಳ ಶ್ರೇಷ್ಠತೆ',
+    shopSub: 'ಪೆನ್, ನೋಟ್‌ಬುಕ್, ಕಲಾ ಮತ್ತು ಕಚೇರಿ ಸಾಮಗ್ರಿ. ಆನ್‌ಲೈನ್ ಅಥವಾ ವಾಟ್ಸ್ಆ್ಯಪ್‌ನಲ್ಲಿ ಆರ್ಡರ್ ಮಾಡಿ.',
+    newInShop: 'ಅಂಗಡಿಯಲ್ಲಿ ಹೊಸದು',
+    servicesTitle: 'ಶಾಲೆ, ಕಚೇರಿ ಮತ್ತು ವ್ಯಾಪಾರಗಳಿಗೂ',
+    customPrinting: 'ಕಸ್ಟಮ್ ಪ್ರಿಂಟಿಂಗ್',
+    customPrintingDesc: 'ನಿಮ್ಮ ಹೆಸರು ಅಥವಾ ಲೋಗೋ ಇರುವ ಸ್ಟೇಷನರಿ.',
+    bulkOrders: 'ಸಗಟು ಆರ್ಡರ್‌ಗಳು',
+    bulkOrdersDesc: 'ಶಾಲೆ ಮತ್ತು ಕಚೇರಿಗಳಿಗೆ ಸಗಟು ದರ.',
+    fastDelivery: 'ವೇಗದ ಡೆಲಿವರಿ',
+    fastDeliveryDesc: 'ತ್ವರಿತ ಮತ್ತು ನಂಬಿಕೆಯ ಡೆಲಿವರಿ.',
+    qualityDesc: 'ಉತ್ತಮ ಕಾಗದ ಮತ್ತು ಬಾಳಿಕೆ ಬರುವ ಕಚೇರಿ ಸಾಮಗ್ರಿ.',
+    aboutShort: 'ನೋಟ್‌ಬುಕ್, ಪೆನ್‌ನಿಂದ ಸಗಟು ಕಚೇರಿ ಸಾಮಗ್ರಿ ಮತ್ತು ಕಸ್ಟಮ್ ಪ್ರಿಂಟಿಂಗ್‌ವರೆಗೆ ಎಲ್ಲವೂ ಇಲ್ಲಿದೆ.',
+    contactTitle: 'ನಮ್ಮನ್ನು ಕೇಳಿ',
+    contactSub: 'ಸಗಟು ದರ, ಕಸ್ಟಮ್ ಪ್ರಿಂಟಿಂಗ್ ಅಥವಾ ಇಲ್ಲಿ ಸಿಗದ ವಸ್ತುಗಳ ಬಗ್ಗೆ ಕೇಳಿ.',
+    searchPlaceholder: 'ಪೆನ್, ನೋಟ್‌ಬುಕ್ ಹುಡುಕಿ',
+    search: 'ಹುಡುಕಿ',
+    cart: 'ಕಾರ್ಟ್',
+    orders: 'ನನ್ನ ಆರ್ಡರ್‌ಗಳು',
+    wishlist: 'ಇಷ್ಟದ ಪಟ್ಟಿ',
   }
 }
 
@@ -128,6 +164,7 @@ const LangContext = createContext(null)
 export function LangProvider({ children }) {
   const [lang, setLang] = useState('en')
   const t = (key) => translations[lang][key] ?? translations.en[key] ?? key
+  useEffect(() => { document.documentElement.lang = lang }, [lang])
   const toggle = () => setLang(l => l === 'en' ? 'kn' : 'en')
   return (
     <LangContext.Provider value={{ lang, t, toggle }}>

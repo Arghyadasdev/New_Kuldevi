@@ -3,9 +3,38 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter, usePathname } from 'next/navigation'
+import { Icon } from '@/components/Icons'
 import { useAuth } from '@/context/AuthContext'
 import { useLang } from '@/context/LangContext'
 import { useCart } from '@/context/CartContext'
+
+const NAV_LINKS = [
+  { key: 'home', path: '/' },
+  { key: 'products', path: '/products' },
+  { key: 'categories', path: '/categories' },
+]
+
+function SearchForm({ id, className = '' }) {
+  const { t } = useLang()
+  const router = useRouter()
+
+  const handleSubmit = (e) => {
+    e.preventDefault()
+    const term = new FormData(e.currentTarget).get('search').trim()
+    router.push(term ? `/products?search=${encodeURIComponent(term)}` : '/products')
+  }
+
+  return (
+    <form role="search" onSubmit={handleSubmit} className={`relative ${className}`}>
+      <label htmlFor={id} className="sr-only">{t('search')}</label>
+      <input id={id} name="search" type="search" placeholder={t('searchPlaceholder')} className="field !rounded-full !border-transparent !bg-[#f4eff0] !pl-5 pr-12 focus:!border-maroon focus:!bg-white" />
+      <button type="submit" aria-label={t('search')}
+        className="absolute right-0.5 top-0.5 flex h-11 w-11 items-center justify-center rounded text-maroon hover:bg-maroon-tint">
+        <Icon name="search" />
+      </button>
+    </form>
+  )
+}
 
 function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
@@ -17,201 +46,112 @@ function Navbar() {
 
   useEffect(() => { setIsMenuOpen(false) }, [pathname])
 
+  // The admin area has its own sidebar and top bar
+  if (pathname?.startsWith('/admin')) return null
+
   const handleLogout = () => {
     if (isAdmin) logout()
     if (isCustomer) customerLogout()
     router.push('/')
   }
 
-  const navLinks = [
-    { key: 'home', path: '/' },
-    { key: 'products', path: '/products' },
-    { key: 'categories', path: '/categories' },
-  ]
+  const isActive = (path) => path === '/' ? pathname === '/' : pathname?.startsWith(path)
+  const iconBtn = 'flex h-11 w-11 items-center justify-center rounded-full text-ink hover:bg-maroon-tint hover:text-maroon'
+  const menuItem = 'flex min-h-[48px] items-center rounded-full px-3 text-lg font-semibold hover:bg-maroon-tint'
 
-  const isActive = (path) => pathname === path
+  const accountLinks = isAdmin
+    ? [{ href: '/admin', label: t('dashboard') }]
+    : isCustomer
+      ? [{ href: '/my-orders', label: t('orders') }, { href: '/wishlist', label: t('wishlist') }]
+      : [{ href: '/customer-login', label: t('signIn') }, { href: '/login', label: t('adminLogin') }]
 
   return (
-    <nav className="sticky top-4 z-50 mx-4 rounded-2xl bg-white/30 backdrop-blur-xl backdrop-saturate-150 border border-white/40 shadow-lg shadow-black/5">
-      <div className="max-w-[1800px] mx-auto px-4 sm:px-6">
-        <div className="flex items-center justify-between h-16">
-
-          {/* Logo */}
-          <Link href="/" className="flex items-center gap-2 shrink-0">
-            <img src="/logo.png" alt="Kuldevi Stationery" className="w-10 h-10 rounded-full object-cover" />
-            <span className="font-semibold text-blue-950 leading-tight hidden sm:block" style={{ fontFamily: "'Playfair Display', serif" }}>
-              Kuldevi Stationery
+    <header className="sticky top-0 z-50 border-b border-line bg-white/95 backdrop-blur-md">
+      <div className="wrap">
+        <div className="flex h-[76px] items-center gap-3 lg:gap-6">
+          <Link href="/" className="flex min-w-0 items-center lg:shrink-0 gap-2.5">
+            <img src="/shop/logo-192.webp" alt="" width="48" height="48" className="h-12 w-12 shrink-0" />
+            <span className="min-w-0 font-display text-lg font-extrabold sm:text-xl leading-none text-maroon">
+              {lang === 'kn' ? 'ಕುಲದೇವಿ ಸ್ಟೇಷನರಿ' : 'Kuldevi Stationery'}
             </span>
           </Link>
 
-          {/* Desktop nav */}
-          <div className="hidden md:flex items-center gap-1">
-            {navLinks.map(({ key, path }) => (
-              <Link key={key} href={path}
-                className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
-                  isActive(path)
-                    ? 'text-amber-600 bg-amber-50'
-                    : 'text-slate-600 hover:text-blue-950 hover:bg-slate-50'
-                }`}
-              >
+          <nav aria-label="Main" className="hidden items-center lg:flex">
+            {NAV_LINKS.slice(1).map(({ key, path }) => (
+              <Link key={key} href={path} aria-current={isActive(path) ? 'page' : undefined}
+                className={`flex h-11 items-center rounded-full px-3 text-[17px] font-semibold hover:text-maroon ${
+                  isActive(path) ? 'text-maroon underline decoration-marigold decoration-4 underline-offset-8' : ''
+                }`}>
                 {t(key)}
-                {isActive(path) && (
-                  <span className="block h-0.5 bg-amber-500 rounded-full mt-0.5" />
-                )}
               </Link>
             ))}
-            {isAdmin && (
-              <Link href="/admin"
-                className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
-                  isActive('/admin') ? 'text-amber-600 bg-amber-50' : 'text-slate-600 hover:text-blue-950 hover:bg-slate-50'
-                }`}
-              >
-                {t('dashboard')}
-              </Link>
-            )}
-          </div>
+          </nav>
 
-          {/* Right controls */}
-          <div className="hidden md:flex items-center gap-2">
-            {/* Cart icon */}
-            <Link href="/cart" className="relative p-2 rounded-lg text-slate-600 hover:text-blue-950 hover:bg-slate-50 transition-all duration-200">
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
-              </svg>
-              {totalItems > 0 && (
-                <span className="absolute -top-1 -right-1 w-5 h-5 bg-gold-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
-                  {totalItems > 9 ? '9+' : totalItems}
-                </span>
-              )}
-            </Link>
+          <SearchForm id="nav-search" className="hidden min-w-0 flex-1 md:block" />
 
-            <button onClick={toggle}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-500 border border-slate-200 hover:border-amber-400 hover:text-amber-600 transition-all duration-200">
-              {lang === 'en' ? 'ಕನ್ನಡ' : 'EN'}
+          <div className="ml-auto flex shrink-0 items-center gap-1 md:ml-0">
+            <button onClick={toggle} lang={lang === 'en' ? 'kn' : 'en'}
+              className="hidden h-11 items-center rounded-full px-3 font-semibold hover:bg-maroon-tint hover:text-maroon sm:flex">
+              {lang === 'en' ? 'ಕನ್ನಡ' : 'English'}
             </button>
 
-            {isAdmin ? (
-              <div className="flex items-center gap-2">
-                <span className="text-blue-950 text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200">
-                  Admin: {username}
-                </span>
-                <button onClick={handleLogout}
-                  className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-red-50 text-red-600 hover:bg-red-100 border border-red-200 transition-all duration-200">
-                  {t('logout')}
-                </button>
-              </div>
-            ) : isCustomer ? (
-              <div className="flex items-center gap-2">
-                <div className="flex items-center justify-center w-8 h-8 rounded-full bg-amber-100 text-amber-700 font-bold border border-amber-200">
-                  {customerName ? customerName.charAt(0).toUpperCase() : 'U'}
-                </div>
-                <Link href="/my-orders" className="text-blue-950 text-sm font-semibold hidden lg:block hover:text-amber-600 transition-colors">
-                  {customerName}
-                </Link>
-                <Link href="/wishlist" className="hidden lg:block text-red-500 hover:text-red-600 transition-colors ml-2" title="My Wishlist">
-                  ❤️
-                </Link>
-                <Link href="/my-orders" className="hidden md:block lg:hidden px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors">
-                  Orders
-                </Link>
-                <button onClick={handleLogout}
-                  className="ml-2 px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200 transition-all duration-200">
-                  {t('logout')}
-                </button>
-              </div>
-            ) : (
-              <div className="flex items-center gap-3">
-                <Link href="/customer-login"
-                  className="px-5 py-2 text-xs font-bold rounded-full bg-blue-950 text-white hover:bg-blue-900 shadow-lg transition-all duration-200">
-                  Sign In
-                </Link>
-                <Link href="/login"
-                  className="px-3 py-2 text-xs font-semibold rounded-lg text-slate-500 hover:bg-slate-100 transition-all duration-200">
-                  Admin
-                </Link>
-              </div>
-            )}
-          </div>
-
-          {/* Mobile cart */}
-          <Link href="/cart" className="md:hidden relative p-2 rounded-lg text-slate-600 hover:bg-slate-100 transition-colors">
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
-            </svg>
-            {totalItems > 0 && (
-              <span className="absolute -top-1 -right-1 w-4 h-4 bg-gold-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center">
-                {totalItems > 9 ? '9+' : totalItems}
-              </span>
-            )}
-          </Link>
-
-          {/* Mobile hamburger */}
-          <button onClick={() => setIsMenuOpen(!isMenuOpen)}
-            className="md:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100 transition-colors"
-            aria-label="Toggle menu">
-            <div className="w-5 h-4 flex flex-col justify-between">
-              <span className={`block h-0.5 bg-current transition-all duration-300 ${isMenuOpen ? 'rotate-45 translate-y-2' : ''}`} />
-              <span className={`block h-0.5 bg-current transition-all duration-300 ${isMenuOpen ? 'opacity-0' : ''}`} />
-              <span className={`block h-0.5 bg-current transition-all duration-300 ${isMenuOpen ? '-rotate-45 -translate-y-1.5' : ''}`} />
-            </div>
-          </button>
-        </div>
-
-        {/* Mobile menu */}
-        <div className={`md:hidden overflow-hidden transition-all duration-300 ${isMenuOpen ? 'max-h-72 pb-4' : 'max-h-0'}`}>
-          <div className="pt-2 space-y-1 border-t border-slate-100">
-            {navLinks.map(({ key, path }) => (
-              <Link key={key} href={path}
-                className={`block px-4 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                  isActive(path) ? 'text-amber-600 bg-amber-50' : 'text-slate-600 hover:text-blue-950 hover:bg-slate-50'
-                }`}
-              >{t(key)}</Link>
-            ))}
-            {isAdmin && (
-              <Link href="/admin" className="block px-4 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50">
-                {t('dashboard')}
+            {isCustomer && (
+              <Link href="/wishlist" aria-label={t('wishlist')} className={`${iconBtn} hidden lg:flex`}>
+                <Icon name="heart" />
               </Link>
             )}
-            <div className="flex items-center gap-2 px-4 pt-2">
-              <button onClick={toggle}
-                className="flex-1 py-2 rounded-lg text-xs font-semibold text-slate-500 border border-slate-200 hover:border-amber-400 transition-colors">
-                {lang === 'en' ? 'ಕನ್ನಡದಲ್ಲಿ ನೋಡಿ' : 'View in English'}
-              </button>
-              {isAdmin ? (
+
+            {isAdmin || isCustomer ? (
+              <>
+                <Link href={isAdmin ? '/admin' : '/my-orders'}
+                  className="hidden h-11 max-w-[160px] items-center gap-2 rounded-full px-3 font-semibold hover:bg-maroon-tint hover:text-maroon lg:flex">
+                  <Icon name="user" className="h-5 w-5 shrink-0" />
+                  <span className="truncate">{isAdmin ? username : customerName}</span>
+                </Link>
                 <button onClick={handleLogout}
-                  className="flex-1 py-2 rounded-lg text-xs font-semibold text-red-600 border border-red-200 hover:bg-red-50 transition-colors">
+                  className="hidden h-11 items-center rounded-full px-3 font-semibold text-ink-soft hover:bg-maroon-tint hover:text-maroon lg:flex">
                   {t('logout')}
                 </button>
-              ) : isCustomer ? (
-                <>
-                  <Link href="/my-orders" className="flex-1 py-2 text-center rounded-lg text-xs font-semibold text-blue-700 border border-blue-200 hover:bg-blue-50 transition-colors">
-                    Orders
-                  </Link>
-                  <Link href="/wishlist" className="flex-1 py-2 text-center rounded-lg text-xs font-semibold text-red-600 border border-red-200 hover:bg-red-50 transition-colors">
-                    Wishlist
-                  </Link>
-                  <button onClick={handleLogout}
-                    className="flex-1 py-2 rounded-lg text-xs font-semibold text-red-600 border border-red-200 hover:bg-red-50 transition-colors">
-                    {t('logout')}
-                  </button>
-                </>
-              ) : (
-                <div className="flex-1 flex gap-2">
-                  <Link href="/customer-login"
-                    className="flex-1 py-2 text-center rounded-lg text-xs font-bold bg-blue-950 text-white">
-                    Sign In
-                  </Link>
-                  <Link href="/login"
-                    className="py-2 px-3 text-center rounded-lg text-[10px] font-semibold text-slate-500 border border-slate-200">
-                    Admin
-                  </Link>
-                </div>
-              )}
-            </div>
+              </>
+            ) : (
+              <Link href="/customer-login"
+                className="hidden h-11 items-center gap-2 whitespace-nowrap rounded-full px-3 font-semibold hover:bg-maroon-tint hover:text-maroon lg:flex">
+                <Icon name="user" /> {t('signIn')}
+              </Link>
+            )}
+
+            <Link href="/cart" aria-label={`${t('cart')}: ${totalItems}`}
+              className="flex h-11 items-center gap-2 rounded-full bg-maroon px-4 font-bold text-white hover:bg-maroon-deep">
+              <Icon name="cart" />
+              <span className="tabular-nums">{totalItems}</span>
+            </Link>
+
+            <button onClick={() => setIsMenuOpen(!isMenuOpen)} aria-label="Menu" aria-expanded={isMenuOpen}
+              aria-controls="mobile-menu" className={`${iconBtn} lg:hidden`}>
+              <Icon name={isMenuOpen ? 'close' : 'menu'} className="h-6 w-6" />
+            </button>
           </div>
         </div>
+
+        <SearchForm id="nav-search-mobile" className="pb-3 md:hidden" />
+
+        {isMenuOpen && (
+          <nav id="mobile-menu" aria-label="Menu" className="border-t border-line py-2 lg:hidden">
+            {[...NAV_LINKS.map(l => ({ href: l.path, label: t(l.key) })), ...accountLinks].map(({ href, label }) => (
+              <Link key={href} href={href} className={`${menuItem} ${isActive(href) ? 'text-maroon' : ''}`}>
+                {label}
+              </Link>
+            ))}
+            <button onClick={toggle} lang={lang === 'en' ? 'kn' : 'en'} className={`${menuItem} w-full sm:hidden`}>
+              {lang === 'en' ? 'ಕನ್ನಡದಲ್ಲಿ ನೋಡಿ' : 'View in English'}
+            </button>
+            {(isAdmin || isCustomer) && (
+              <button onClick={handleLogout} className={`${menuItem} w-full text-ink-soft`}>{t('logout')}</button>
+            )}
+          </nav>
+        )}
       </div>
-    </nav>
+    </header>
   )
 }
 

@@ -3,318 +3,210 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import api from '@/services/api'
-import ProductCard from '@/components/ProductCard'
-import { CoverFlowCarousel } from '@/components/ui/3-d-coverflow-carousel'
+import CategoryArt from '@/components/CategoryArt'
+import CategoryTiles from '@/components/CategoryTiles'
+import HeroArt from '@/components/HeroArt'
+import { Icon, WhatsAppIcon } from '@/components/Icons'
+import Notice from '@/components/Notice'
+import ProductCard, { ProductGridSkeleton } from '@/components/ProductCard'
+import { useLang } from '@/context/LangContext'
+import { useStore } from '@/context/StoreContext'
+import { DEFAULT_CATEGORIES, categoryInfo } from '@/lib/categories'
 
-const WHATSAPP = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || ''
-
-const BANNERS = [
-  '/Banner (1).jpg',
-  '/Banner (2).jpg',
-  '/Banner (3).jpg',
-  '/Banner (4).jpg',
-  '/Banner (5).jpg',
+// Panel layout for the services mosaic
+const SERVICES = [
+  { key: 'customPrinting', art: 'Notebooks', panel: 'bg-[#2456d6] text-white sm:col-span-2 lg:row-span-2', size: 'text-4xl lg:text-6xl', drawing: 'h-[56%] w-[80%] lg:h-[66%]' },
+  { key: 'bulkOrders', art: 'Desk Accessories', panel: 'bg-marigold sm:col-span-2', size: 'text-3xl lg:text-4xl', drawing: 'h-[88%] w-[46%]' },
+  { key: 'fastDelivery', art: '', panel: 'bg-[#ff93b4]', size: 'text-2xl lg:text-3xl', drawing: 'h-[52%] w-[70%]' },
+  { key: 'premiumQuality', desc: 'qualityDesc', art: 'Pens', panel: 'bg-[#bfeae4]', size: 'text-2xl lg:text-3xl', drawing: 'h-[52%] w-[70%]' },
 ]
 
-const FEATURES = [
-  { num: '01', title: 'Premium Quality', desc: 'High-grade paper and durable office products.' },
-  { num: '02', title: 'Custom Printing', desc: 'Personalized branding and custom stationery solutions.' },
-  { num: '03', title: 'Bulk Orders', desc: 'Affordable wholesale pricing for schools and offices.' },
-  { num: '04', title: 'Fast Delivery', desc: 'Quick and reliable delivery across locations.' },
-]
+function ShopPhoto({ name, alt, className, sizes }) {
+  return (
+    <img src={`/shop/${name}-1600.webp`} srcSet={`/shop/${name}-800.webp 800w, /shop/${name}-1600.webp 1600w`}
+      sizes={sizes} alt={alt} width="1600" height="1200" loading="lazy"
+      className={className} />
+  )
+}
 
 function Home() {
-  const [featuredProducts, setFeaturedProducts] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [currentSlide, setCurrentSlide] = useState(0)
-  const [bannerHovered, setBannerHovered] = useState(false)
+  const [products, setProducts] = useState([])
+  const [status, setStatus] = useState('loading')
+  const [category, setCategory] = useState('')
+  const { t, lang } = useLang()
+  const { address, email, phone, dialNumber, whatsAppLink } = useStore()
+
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
-    if (bannerHovered) return
-    const timer = setInterval(() => {
-      setCurrentSlide(s => (s + 1) % BANNERS.length)
-    }, 4000)
-    return () => clearInterval(timer)
-  }, [bannerHovered])
+    let cancelled = false
+    setStatus('loading')
+    api.get(`/products?limit=8${category ? `&category=${encodeURIComponent(category)}` : ''}`)
+      .then(r => { if (!cancelled) { setProducts(r.data); setStatus('ready') } })
+      .catch(err => { console.error(err); if (!cancelled) setStatus('error') })
+    return () => { cancelled = true }
+  }, [category, attempt])
 
-  const prevSlide = () => setCurrentSlide(s => (s - 1 + BANNERS.length) % BANNERS.length)
-  const nextSlide = () => setCurrentSlide(s => (s + 1) % BANNERS.length)
+  // Feeds the hero drawing's depth effect; -1 to 1 from the section centre
+  const handlePointer = (e) => {
+    if (e.pointerType !== 'mouse') return
+    const box = e.currentTarget.getBoundingClientRect()
+    e.currentTarget.style.setProperty('--mx', (((e.clientX - box.left) / box.width) * 2 - 1).toFixed(3))
+    e.currentTarget.style.setProperty('--my', (((e.clientY - box.top) / box.height) * 2 - 1).toFixed(3))
+  }
 
-  useEffect(() => {
-    api.get('/products?limit=6')
-      .then(r => setFeaturedProducts(r.data))
-      .catch(console.error)
-      .finally(() => setLoading(false))
-  }, [])
+  const handleMessage = (e) => {
+    e.preventDefault()
+    const fd = new FormData(e.currentTarget)
+    const text = `Hi! I'm ${fd.get('name')} (${fd.get('email')}).\n\n${fd.get('message')}`
+    window.open(whatsAppLink(text), '_blank', 'noopener')
+  }
 
   return (
-    <div className="min-h-screen">
-
-      {/* ── HERO + BANNER CAROUSEL ── */}
-      <section
-        id="home"
-        className="relative overflow-hidden text-white min-h-[600px] flex flex-col"
-        onMouseEnter={() => setBannerHovered(true)}
-        onMouseLeave={() => setBannerHovered(false)}
-      >
-        {/* Cycling banner backgrounds */}
-        {BANNERS.map((src, i) => (
-          <div
-            key={i}
-            className={`absolute inset-0 transition-opacity duration-1000 ${i === currentSlide ? 'opacity-100 z-[1]' : 'opacity-0 z-0'}`}
-          >
-            <img
-              src={src}
-              alt=""
-              className={`w-full h-full object-cover transition-transform duration-[8000ms] ease-out ${i === currentSlide ? 'scale-110' : 'scale-100'}`}
-            />
-          </div>
-        ))}
-
-        {/* Dark overlay for text readability */}
-        <div className="absolute inset-0 bg-gradient-to-r from-blue-950/80 via-blue-950/55 to-blue-950/20 z-10" />
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent z-10" />
-
-        {/* Content */}
-        <div className="relative z-20 flex-grow max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 py-24 grid lg:grid-cols-2 gap-12 items-center w-full">
-          <div>
-            <span className="inline-block bg-amber-500/20 border border-amber-400/60 text-amber-300 px-4 py-2 rounded-full text-sm mb-6">
-              ESTD. 2023 · Premium Stationery Brand
-            </span>
-            <h2 className="text-5xl md:text-6xl font-bold leading-tight mb-6 drop-shadow-xl">
-              Elegant Stationery
-              <span className="block text-amber-400">For Modern Businesses</span>
-            </h2>
-            <p className="text-slate-200 text-lg leading-relaxed mb-8 max-w-xl drop-shadow">
-              Kuldevi Stationers provides premium notebooks, office supplies,
-              educational materials, customized printing, and corporate stationery solutions.
-            </p>
-            <div className="flex flex-wrap gap-4">
-              <Link href="/products"
-                className="bg-amber-500 hover:bg-amber-400 text-black font-semibold px-8 py-4 rounded-full shadow-2xl transition-all duration-300 hover:scale-105">
-                Explore Products
-              </Link>
-              <a href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noopener noreferrer"
-                className="border border-white/40 bg-white/10 backdrop-blur-sm hover:bg-white/20 px-8 py-4 rounded-full transition-all duration-300 flex items-center gap-2">
-                <svg className="w-5 h-5 text-green-400" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/>
-                  <path d="M12 0C5.373 0 0 5.373 0 12c0 2.125.558 4.122 1.532 5.855L.057 23.862a.5.5 0 0 0 .614.614l6.007-1.475A11.946 11.946 0 0 0 12 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.818a9.818 9.818 0 0 1-5.028-1.38l-.36-.214-3.733.917.935-3.625-.235-.374A9.818 9.818 0 1 1 12 21.818z"/>
-                </svg>
-                WhatsApp Order
-              </a>
-            </div>
-
-            {/* Stats */}
-            <div className="grid grid-cols-3 gap-4 mt-12 pt-8 border-t border-white/20">
-              {[['500+','Products'],['1000+','Customers'],['2+','Years Trust']].map(([n, l]) => (
-                <div key={l}>
-                  <p className="text-3xl font-bold text-amber-400 drop-shadow">{n}</p>
-                  <p className="text-slate-300 text-sm mt-1">{l}</p>
-                </div>
-              ))}
+    <>
+      <section onPointerMove={handlePointer} className="desk overflow-hidden text-white">
+        <div className="wrap grid grid-cols-1 items-center pt-10 lg:min-h-[620px] lg:grid-cols-[1.1fr_1fr] lg:pt-4">
+          <div className="lg:py-10">
+            <h1 className="sign text-[clamp(2.9rem,6.3vw,5.9rem)] [&:lang(kn)]:text-[clamp(2.4rem,4.8vw,4.5rem)]">{t('heroTitle')}</h1>
+            <p className="mt-6 max-w-[36ch] text-xl leading-relaxed text-white/90">{t('shopSub')}</p>
+            <div className="mt-9 flex flex-wrap gap-3">
+              <Link href="/products" className="btn btn-accent !min-h-[58px] !px-8 text-lg">{t('startBrowsing')}</Link>
+              {dialNumber && (
+                <a href={whatsAppLink()} target="_blank" rel="noopener noreferrer"
+                  className="btn !min-h-[58px] bg-white/15 !px-7 text-lg text-white hover:bg-white hover:text-maroon">
+                  <WhatsAppIcon /> {t('orderWhatsApp')}
+                </a>
+              )}
             </div>
           </div>
-        </div>
-
-        {/* Prev / Next arrows */}
-        <button
-          onClick={prevSlide}
-          className="absolute left-4 top-1/2 -translate-y-1/2 z-30 w-11 h-11 rounded-full bg-black/40 hover:bg-black/70 text-white flex items-center justify-center backdrop-blur-sm transition-all duration-200 hover:scale-110"
-          aria-label="Previous"
-        >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
-          </svg>
-        </button>
-        <button
-          onClick={nextSlide}
-          className="absolute right-4 top-1/2 -translate-y-1/2 z-30 w-11 h-11 rounded-full bg-black/40 hover:bg-black/70 text-white flex items-center justify-center backdrop-blur-sm transition-all duration-200 hover:scale-110"
-          aria-label="Next"
-        >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
-          </svg>
-        </button>
-
-        {/* Dot indicators */}
-        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-30 flex gap-2">
-          {BANNERS.map((_, i) => (
-            <button
-              key={i}
-              onClick={() => setCurrentSlide(i)}
-              className={`transition-all duration-300 rounded-full ${i === currentSlide ? 'bg-amber-400 w-7 h-2.5' : 'bg-white/50 hover:bg-white/80 w-2.5 h-2.5'}`}
-              aria-label={`Go to slide ${i + 1}`}
-            />
-          ))}
-        </div>
-
-        {/* Wave */}
-        <div className="absolute bottom-0 left-0 right-0 z-20">
-          <svg viewBox="0 0 1440 60" preserveAspectRatio="none" className="w-full h-12 fill-slate-50">
-            <path d="M0,30 C480,0 960,60 1440,20 L1440,60 L0,60 Z" />
-          </svg>
+          <HeroArt className="mx-auto mt-8 w-full max-w-[440px] lg:mt-0 lg:max-w-none" />
         </div>
       </section>
 
-      {/* ── BEST SELLERS SHOWCASE ── */}
-      <CoverFlowCarousel />
+      {/* Notebooks stand across the edge of the desk */}
+      <section className="bg-[linear-gradient(theme(colors.maroon.DEFAULT)_58%,#fff_58%)] pb-14 pt-10 lg:pb-20 lg:pt-6">
+        <div className="wrap">
+          <h2 className="sign mb-7 text-3xl text-white lg:text-4xl">{t('shopByCategory')}</h2>
+          <CategoryTiles categories={DEFAULT_CATEGORIES} />
+        </div>
+      </section>
 
-      {/* ── FEATURES ── */}
-      <section className="py-20 bg-slate-50">
-        <div className="max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-14">
-            <span className="text-amber-600 uppercase tracking-[0.2em] text-xs font-semibold">Why Us</span>
-            <h3 className="text-4xl font-bold text-blue-950 mt-2 mb-4">Why Choose Kuldevi?</h3>
-            <p className="text-slate-600 max-w-2xl mx-auto">
-              Delivering premium quality stationery products for students, businesses and professionals.
-            </p>
+      <section id="products" className="bg-[linear-gradient(#fff,#faf3f0_30%)] pb-16 lg:pb-24">
+        <div className="wrap">
+        <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+          <h2 className="sign text-4xl lg:text-6xl">{t('newInShop')}</h2>
+          <Link href="/products" className="link text-lg">{t('viewAllProducts')}</Link>
+        </div>
+        <div className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0">
+          {['', ...DEFAULT_CATEGORIES].map(cat => (
+            <button key={cat} onClick={() => setCategory(cat)} aria-pressed={category === cat}
+              className={`min-h-[44px] shrink-0 rounded-full px-5 font-semibold transition-colors ${
+                category === cat ? 'bg-ink text-white' : 'bg-white shadow-[inset_0_0_0_1px_#e4dcde] hover:bg-maroon-tint hover:text-maroon'
+              }`}>
+              {cat ? (lang === 'kn' ? categoryInfo(cat).kn : cat) : (lang === 'kn' ? 'ಎಲ್ಲ' : 'All')}
+            </button>
+          ))}
+        </div>
+        {status === 'error' ? (
+          <Notice art="" title="Products did not load"
+            action={<button onClick={() => setAttempt(a => a + 1)} className="btn btn-primary">Try again</button>}>
+            Check your connection and try again.
+          </Notice>
+        ) : status === 'ready' && products.length === 0 ? (
+          <Notice art={category} title="No products yet">New stock will appear here.</Notice>
+        ) : (
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 lg:gap-5">
+            {status === 'loading'
+              ? <ProductGridSkeleton />
+              : products.map(product => <ProductCard key={product._id} product={product} />)}
           </div>
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {FEATURES.map(f => (
-              <div key={f.num} className="bg-white rounded-3xl p-8 shadow-lg border border-slate-100 hover:-translate-y-2 transition-transform duration-300">
-                <div className="h-14 w-14 rounded-2xl bg-blue-950 text-white flex items-center justify-center text-xl font-bold mb-6">
-                  {f.num}
-                </div>
-                <h4 className="text-xl font-bold mb-3 text-slate-900">{f.title}</h4>
-                <p className="text-slate-600">{f.desc}</p>
+        )}
+        </div>
+      </section>
+
+      <section className="desk py-16 text-white lg:py-24">
+        <div className="wrap">
+          <h2 className="sign mb-14 text-4xl lg:text-6xl">{t('visitStore')}</h2>
+          <div className="grid gap-10 sm:grid-cols-3 sm:gap-6 lg:gap-10">
+            {[
+              ['shelves', 'Shelves and counter stacked with pens, colours and boxes', '-rotate-2'],
+              ['wall', 'Wall display of pens, stickers and craft items', 'rotate-1 sm:translate-y-5'],
+              ['books', 'Book rack at the shop entrance', '-rotate-1'],
+            ].map(([name, alt, tilt]) => (
+              <div key={name} className={`print transition-transform duration-300 hover:rotate-0 ${tilt}`}>
+                <ShopPhoto name={name} alt={alt} sizes="(min-width: 640px) 33vw, 100vw" className="aspect-[4/3] w-full object-cover sm:aspect-[4/5]" />
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ── PRODUCTS ── */}
-      <section id="products" className="py-24 bg-white">
-        <div className="max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-14">
-            <span className="text-amber-600 uppercase tracking-[0.2em] text-sm font-semibold">Our Collection</span>
-            <h3 className="text-4xl font-bold text-blue-950 mt-3">Premium Stationery Products</h3>
-          </div>
+      <section id="about" className="wrap py-16 lg:py-24">
+        <h2 className="sign max-w-[16ch] text-4xl lg:text-6xl">{t('servicesTitle')}</h2>
+        <p className="mb-9 mt-4 max-w-[60ch] text-lg leading-relaxed text-ink-soft">{t('aboutShort')}</p>
+        <div className="grid auto-rows-[260px] gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {SERVICES.map(({ key, desc, art, panel, size, drawing }) => (
+            <div key={key} className={`group relative overflow-hidden rounded-3xl p-6 lg:p-8 ${panel}`}>
+              <h3 className={`font-extrabold leading-[1.05] tracking-tight [&:lang(kn)]:leading-tight ${size}`}>{t(key)}</h3>
+              <p className="mt-2 max-w-[24ch] text-lg leading-snug">{t(desc || `${key}Desc`)}</p>
+              <CategoryArt category={art} align="xMaxYMax"
+                className={`absolute bottom-0 right-3 transition-transform duration-500 ease-out group-hover:-rotate-3 group-hover:scale-105 ${drawing}`} />
+            </div>
+          ))}
+        </div>
+      </section>
 
-          {loading ? (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-8">
-              {[...Array(6)].map((_, i) => (
-                <div key={i} className="rounded-3xl overflow-hidden border border-slate-100">
-                  <div className="shimmer h-52 w-full" />
-                  <div className="p-6 space-y-2">
-                    <div className="shimmer h-4 w-2/3 rounded" />
-                    <div className="shimmer h-3 w-full rounded" />
-                    <div className="shimmer h-3 w-1/2 rounded" />
+      <section id="contact" className="wrap pb-16 lg:pb-24">
+        <div className="airmail">
+          <div className="grid grid-cols-1 gap-8 rounded-2xl bg-white p-5 sm:p-8 lg:grid-cols-2 lg:gap-0 lg:p-12">
+            <div className="lg:border-r lg:border-line lg:pr-12">
+              <h2 className="sign text-4xl lg:text-5xl">{t('contactTitle')}</h2>
+              <p className="mt-4 max-w-[44ch] text-lg text-ink-soft">{t('contactSub')}</p>
+              <address className="mt-6 text-lg not-italic">
+                <p className="flex min-h-[48px] items-center gap-3 border-b border-line"><Icon name="pin" className="h-5 w-5 shrink-0 text-maroon" />{address}</p>
+                {dialNumber && (
+                  <p className="flex min-h-[48px] items-center gap-3 border-b border-line">
+                    <Icon name="phone" className="h-5 w-5 shrink-0 text-maroon" />
+                    <a href={`tel:+${dialNumber}`} className="link">{phone}</a>
+                  </p>
+                )}
+                {email && (
+                  <p className="flex min-h-[48px] items-center gap-3 border-b border-line">
+                    <Icon name="mail" className="h-5 w-5 shrink-0 text-maroon" />
+                    <a href={`mailto:${email}`} className="link break-all">{email}</a>
+                  </p>
+                )}
+              </address>
+            </div>
+
+            <div className="lg:pl-12">
+              {dialNumber ? (
+                <form onSubmit={handleMessage} className="space-y-4">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="contact-name" className="field-label">Name</label>
+                      <input id="contact-name" name="name" autoComplete="name" required className="field" />
+                    </div>
+                    <div>
+                      <label htmlFor="contact-email" className="field-label">Email</label>
+                      <input id="contact-email" name="email" type="email" autoComplete="email" required className="field" />
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
-          ) : featuredProducts.length === 0 ? (
-            <div className="text-center py-20 bg-slate-50 rounded-3xl border border-slate-100">
-              <div className="text-7xl mb-4">📦</div>
-              <p className="text-blue-950 text-xl font-semibold">No products yet</p>
-              <p className="text-slate-500 text-sm mt-1">Add products via Admin Dashboard</p>
-            </div>
-          ) : (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-8">
-              {featuredProducts.map(product => (
-                <ProductCard key={product._id} product={product} />
-              ))}
-            </div>
-          )}
-
-          <div className="text-center mt-12">
-            <Link href="/products"
-              className="inline-flex items-center gap-2 bg-blue-950 hover:bg-blue-900 text-white font-semibold px-8 py-4 rounded-full shadow-xl transition-all duration-300 hover:scale-105">
-              View All Products
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
-              </svg>
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* ── ABOUT ── */}
-      <section id="about" className="py-24 bg-slate-100">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <div>
-            <span className="text-amber-600 uppercase tracking-[0.2em] text-sm font-semibold">About Us</span>
-            <h3 className="text-5xl font-bold text-blue-950 mt-4 mb-6 leading-tight">
-              Building Trust Through Quality & Creativity
-            </h3>
-            <p className="text-slate-600 leading-relaxed text-lg mb-6">
-              Kuldevi Stationers is committed to delivering high-quality stationery products
-              with elegant design and durability. Serving Bengaluru since 2023.
-            </p>
-            <p className="text-slate-500 leading-relaxed mb-8">
-              From premium notebooks and luxury pens to bulk office supplies and custom
-              printed stationery — we have everything you need for school, office, and business.
-            </p>
-            <div className="grid grid-cols-2 gap-6">
-              <div className="bg-white rounded-3xl p-6 shadow-md">
-                <h4 className="text-4xl font-bold text-blue-950">500+</h4>
-                <p className="text-slate-600 mt-2">Products Available</p>
-              </div>
-              <div className="bg-white rounded-3xl p-6 shadow-md">
-                <h4 className="text-4xl font-bold text-blue-950">1000+</h4>
-                <p className="text-slate-600 mt-2">Happy Customers</p>
-              </div>
+                  <div>
+                    <label htmlFor="contact-message" className="field-label">Message</label>
+                    <textarea id="contact-message" name="message" rows={4} required className="field" />
+                  </div>
+                  <button type="submit" className="btn btn-primary w-full sm:w-auto"><WhatsAppIcon /> Send on WhatsApp</button>
+                </form>
+              ) : (
+                <ShopPhoto name="counter" sizes="(min-width: 1024px) 45vw, 100vw" alt="Front counter of the shop"
+                  className="aspect-[16/10] w-full rounded-sm object-cover" />
+              )}
             </div>
           </div>
         </div>
       </section>
-
-      {/* ── CONTACT ── */}
-      <section id="contact" className="py-24 bg-white">
-        <div className="max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-2 gap-12">
-          <div>
-            <span className="text-amber-600 uppercase tracking-[0.2em] text-sm font-semibold">Contact Us</span>
-            <h3 className="text-5xl font-bold text-blue-950 mt-4 mb-6">Let's Connect</h3>
-            <p className="text-slate-600 text-lg leading-relaxed mb-10">
-              Reach out for wholesale inquiries, custom printing, or premium stationery orders.
-            </p>
-            <div className="space-y-4">
-              <div className="bg-slate-50 rounded-2xl p-6 border border-slate-200">
-                <h4 className="font-bold text-lg text-blue-950 mb-1">📞 Phone / WhatsApp</h4>
-                <a href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noopener noreferrer"
-                  className="text-green-600 hover:text-green-700 font-medium transition-colors">
-                  +91 {WHATSAPP || '98765 43210'} →
-                </a>
-              </div>
-              <div className="bg-slate-50 rounded-2xl p-6 border border-slate-200">
-                <h4 className="font-bold text-lg text-blue-950 mb-1">📍 Address</h4>
-                <p className="text-slate-600">Bengaluru, Karnataka — 560001</p>
-              </div>
-              <div className="bg-slate-50 rounded-2xl p-6 border border-slate-200">
-                <h4 className="font-bold text-lg text-blue-950 mb-1">✉️ Email</h4>
-                <p className="text-slate-600">info@kuldevistationers.com</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-slate-50 rounded-[2rem] p-8 border border-slate-200 shadow-lg">
-            <h4 className="text-2xl font-bold text-blue-950 mb-6">Send a Message</h4>
-            <form className="space-y-5"
-              onSubmit={(e) => {
-                e.preventDefault()
-                const fd = new FormData(e.target)
-                const name = fd.get('name'), email = fd.get('email'), msg = fd.get('message')
-                const text = encodeURIComponent(`Hi! I'm ${name} (${email}).\n\n${msg}`)
-                window.open(`https://wa.me/${WHATSAPP}?text=${text}`, '_blank')
-              }}
-            >
-              <input name="name" type="text" placeholder="Full Name" required
-                className="w-full px-5 py-4 rounded-2xl border border-slate-200 outline-none focus:ring-2 focus:ring-blue-900 text-slate-900 bg-white" />
-              <input name="email" type="email" placeholder="Email Address" required
-                className="w-full px-5 py-4 rounded-2xl border border-slate-200 outline-none focus:ring-2 focus:ring-blue-900 text-slate-900 bg-white" />
-              <textarea name="message" rows={5} placeholder="Your Message" required
-                className="w-full px-5 py-4 rounded-2xl border border-slate-200 outline-none focus:ring-2 focus:ring-blue-900 text-slate-900 bg-white resize-none" />
-              <button type="submit"
-                className="w-full bg-blue-950 hover:bg-blue-900 text-white py-4 rounded-2xl font-semibold transition-all duration-300 shadow-lg hover:shadow-blue-900/30">
-                Send via WhatsApp →
-              </button>
-            </form>
-          </div>
-        </div>
-      </section>
-
-    </div>
+    </>
   )
 }
 

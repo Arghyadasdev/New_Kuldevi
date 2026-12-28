@@ -1,14 +1,17 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import Notice, { Spinner } from '@/components/Notice'
 import { useCart } from '@/context/CartContext'
 import { useAuth } from '@/context/AuthContext'
+import { rupees } from '@/lib/format'
 import api from '@/services/api'
 
 export default function Checkout() {
-  const { cart, getCartTotal, clearCart } = useCart()
-  const { isCustomer } = useAuth()
+  const { cart, totalPrice, clearCart } = useCart()
+  const { isCustomer, loading: authLoading } = useAuth()
   const router = useRouter()
   const [loading, setLoading] = useState(false)
 
@@ -26,28 +29,21 @@ export default function Checkout() {
     phone: ''
   })
 
-  // Ensure customer is logged in to checkout
+  if (authLoading) return <Spinner />
+
   if (!isCustomer) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-16 text-center">
-        <h2 className="text-2xl font-bold text-blue-950 mb-4">Please Sign In</h2>
-        <p className="text-slate-500 mb-6">You must be logged into a customer account to place an order.</p>
-        <button onClick={() => router.push('/customer-login')} className="px-6 py-3 bg-blue-950 text-white rounded-full font-bold shadow-lg hover:bg-blue-900 transition-all">
-          Go to Sign In
-        </button>
-      </div>
+      <Notice art="paper-products" title="Sign in to place your order"
+        action={<Link href="/customer-login" className="btn btn-primary">Sign in or create account</Link>}>
+        Your cart stays saved on this device.
+      </Notice>
     )
   }
 
-  // Ensure cart is not empty
   if (cart.length === 0) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-16 text-center">
-        <h2 className="text-2xl font-bold text-blue-950 mb-4">Your cart is empty</h2>
-        <button onClick={() => router.push('/')} className="px-6 py-3 bg-blue-950 text-white rounded-full font-bold shadow-lg hover:bg-blue-900 transition-all">
-          Continue Shopping
-        </button>
-      </div>
+      <Notice art="desk-accessories" title="Your cart is empty"
+        action={<Link href="/products" className="btn btn-primary">See all products</Link>} />
     )
   }
 
@@ -57,19 +53,15 @@ export default function Checkout() {
     e.preventDefault()
     setLoading(true)
 
-    const finalAmount = appliedCoupon
-      ? getCartTotal() * (1 - appliedCoupon.discountPercentage / 100)
-      : getCartTotal()
-
     const orderPayload = {
       items: cart.map(item => ({
         product: item._id,
         name: item.name,
         price: item.price,
-        quantity: item.quantity
+        quantity: item.qty
       })),
       shippingAddress: formData,
-      totalAmount: finalAmount,
+      totalAmount: finalTotal,
       couponCode: appliedCoupon ? appliedCoupon.code : null
     }
 
@@ -77,10 +69,10 @@ export default function Checkout() {
       await api.post('/orders', orderPayload)
       clearCart()
       alert('Order Placed Successfully! Thank you for shopping with us.')
-      router.push('/') // Or to a 'My Orders' page in the future
+      router.push('/my-orders')
     } catch (err) {
       console.error('Checkout failed', err)
-      alert(err.message || 'Failed to place order. Please try again.')
+      alert(err.response?.data?.message || err.message || 'Failed to place order. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -102,119 +94,76 @@ export default function Checkout() {
     }
   }
 
-  const finalTotal = appliedCoupon
-    ? getCartTotal() * (1 - appliedCoupon.discountPercentage / 100)
-    : getCartTotal()
+  const discount = appliedCoupon ? totalPrice * appliedCoupon.discountPercentage / 100 : 0
+  const finalTotal = totalPrice - discount
+
+  const field = (name, label, props = {}) => (
+    <div>
+      <label htmlFor={`ship-${name}`} className="field-label">{label}</label>
+      <input id={`ship-${name}`} name={name} value={formData[name]} onChange={handleInputChange} required className="field" {...props} />
+    </div>
+  )
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12">
-      <h1 className="text-3xl font-bold text-blue-950 mb-8">Secure Checkout</h1>
+    <div className="wrap py-8 lg:py-12">
+      <h1 className="sign mb-8 text-3xl lg:text-5xl">Checkout</h1>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-16">
+        <form id="checkout-form" onSubmit={handleSubmit} className="space-y-5">
+          <h2 className="text-2xl font-extrabold">Delivery address</h2>
+          {field('fullName', 'Full name', { autoComplete: 'name' })}
+          {field('address', 'Street address', { autoComplete: 'street-address' })}
+          <div className="grid gap-5 sm:grid-cols-2">
+            {field('city', 'City', { autoComplete: 'address-level2' })}
+            {field('postalCode', 'PIN code', { autoComplete: 'postal-code', inputMode: 'numeric' })}
+          </div>
+          {field('phone', 'Phone number', { type: 'tel', autoComplete: 'tel' })}
+        </form>
 
-        {/* Shipping Form */}
-        <div className="bg-white p-6 md:p-8 rounded-3xl shadow-xl border border-slate-200">
-          <h2 className="text-xl font-bold text-slate-800 mb-6 flex items-center gap-2">
-            <span className="w-8 h-8 rounded-full bg-blue-100 text-blue-800 flex items-center justify-center text-sm">1</span>
-            Shipping Address
-          </h2>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="block text-slate-500 text-xs font-semibold uppercase tracking-wide mb-1.5">Full Name</label>
-              <input type="text" name="fullName" value={formData.fullName} onChange={handleInputChange} required className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-900 focus:outline-none" />
-            </div>
-            <div>
-              <label className="block text-slate-500 text-xs font-semibold uppercase tracking-wide mb-1.5">Street Address</label>
-              <input type="text" name="address" value={formData.address} onChange={handleInputChange} required className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-900 focus:outline-none" />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-slate-500 text-xs font-semibold uppercase tracking-wide mb-1.5">City</label>
-                <input type="text" name="city" value={formData.city} onChange={handleInputChange} required className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-900 focus:outline-none" />
-              </div>
-              <div>
-                <label className="block text-slate-500 text-xs font-semibold uppercase tracking-wide mb-1.5">Postal Code</label>
-                <input type="text" name="postalCode" value={formData.postalCode} onChange={handleInputChange} required className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-900 focus:outline-none" />
-              </div>
-            </div>
-            <div>
-              <label className="block text-slate-500 text-xs font-semibold uppercase tracking-wide mb-1.5">Phone Number</label>
-              <input type="tel" name="phone" value={formData.phone} onChange={handleInputChange} required className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-900 focus:outline-none" />
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full mt-6 py-4 bg-amber-500 text-blue-950 font-black text-lg rounded-xl shadow-lg hover:bg-amber-400 disabled:opacity-70 transition-all flex items-center justify-center gap-2"
-            >
-              {loading ? (
-                <><svg className="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg> Processing...</>
-              ) : `Place Order (₹${finalTotal.toFixed(2)})`}
-            </button>
-          </form>
-        </div>
-
-        {/* Order Summary */}
-        <div className="bg-slate-50 p-6 md:p-8 rounded-3xl border border-slate-200 h-fit sticky top-24">
-          <h2 className="text-xl font-bold text-slate-800 mb-6 flex items-center gap-2">
-            <span className="w-8 h-8 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-sm">2</span>
-            Order Summary
-          </h2>
-          <div className="space-y-4 max-h-60 overflow-y-auto pr-2">
+        <aside className="bill relative h-fit p-6 lg:sticky lg:top-28">
+          <h2 className="mb-4 text-2xl font-extrabold">Your order</h2>
+          <ul className="space-y-2">
             {cart.map(item => (
-              <div key={item._id} className="flex justify-between items-center text-sm">
-                <div className="flex items-center gap-3">
-                  <span className="font-bold text-slate-400">{item.quantity}x</span>
-                  <span className="font-semibold text-slate-700 truncate w-32">{item.name}</span>
-                </div>
-                <span className="font-bold text-slate-900">₹{(item.price * item.quantity).toFixed(2)}</span>
-              </div>
+              <li key={item._id} className="flex justify-between gap-4 text-[17px]">
+                <span className="min-w-0">{item.name} × {item.qty}</span>
+                <span className="shrink-0 font-semibold tabular-nums">{rupees(item.price * item.qty)}</span>
+              </li>
             ))}
-          </div>
-          <div className="border-t border-slate-200 mt-6 pt-4 space-y-2">
-            <div className="flex justify-between text-sm text-slate-500 font-semibold">
-              <span>Subtotal</span>
-              <span>₹{getCartTotal().toFixed(2)}</span>
-            </div>
-            <div className="flex justify-between text-sm text-slate-500 font-semibold">
-              <span>Shipping</span>
-              <span className="text-green-600">Free</span>
-            </div>
-            {appliedCoupon && (
-              <div className="flex justify-between text-sm font-bold text-green-600">
-                <span>Discount ({appliedCoupon.code})</span>
-                <span>-₹{(getCartTotal() * appliedCoupon.discountPercentage / 100).toFixed(2)}</span>
-              </div>
-            )}
-          </div>
+          </ul>
 
-          <div className="mt-4 pb-4 border-b border-slate-200">
+          <div className="mt-5 border-t-2 border-dashed border-ink/20 pt-5">
+            <label htmlFor="coupon" className="field-label">Coupon code</label>
             <div className="flex gap-2">
-              <input
-                type="text"
-                value={couponCode}
-                onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-                placeholder="Promo Code"
-                className="flex-1 px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-900"
-                disabled={!!appliedCoupon}
-              />
+              <input id="coupon" value={couponCode} disabled={!!appliedCoupon} className="field min-w-0 flex-1"
+                onChange={(e) => setCouponCode(e.target.value.toUpperCase())} />
               {appliedCoupon ? (
-                <button onClick={() => setAppliedCoupon(null)} className="px-4 py-2 bg-red-50 text-red-600 font-bold rounded-lg text-sm">Remove</button>
+                <button type="button" onClick={() => setAppliedCoupon(null)} className="btn btn-line">Remove</button>
               ) : (
-                <button onClick={handleApplyCoupon} disabled={couponLoading || !couponCode} className="px-4 py-2 bg-blue-950 text-white font-bold rounded-lg text-sm disabled:opacity-70">
-                  {couponLoading ? '...' : 'Apply'}
+                <button type="button" onClick={handleApplyCoupon} disabled={couponLoading || !couponCode} className="btn btn-line">
+                  {couponLoading ? 'Checking…' : 'Apply'}
                 </button>
               )}
             </div>
-            {couponError && <p className="text-red-500 text-xs mt-2 font-semibold">{couponError}</p>}
+            {couponError && <p role="alert" className="mt-2 font-semibold text-[#b3131f]">{couponError}</p>}
           </div>
 
-          <div className="border-t border-slate-200 mt-4 pt-4 flex justify-between items-center">
-            <span className="font-bold text-lg text-slate-800">Total</span>
-            <span className="font-black text-2xl text-blue-950">₹{finalTotal.toFixed(2)}</span>
-          </div>
-        </div>
+          <dl className="mt-5 space-y-1.5 border-t-2 border-dashed border-ink/20 pt-5 text-[17px] tabular-nums">
+            <div className="flex justify-between"><dt>Subtotal</dt><dd>{rupees(totalPrice)}</dd></div>
+            <div className="flex justify-between"><dt>Delivery</dt><dd>Free</dd></div>
+            {appliedCoupon && (
+              <div className="flex justify-between font-semibold text-[#0b6b3a]">
+                <dt>Discount ({appliedCoupon.code})</dt><dd>−{rupees(discount)}</dd>
+              </div>
+            )}
+            <div className="flex items-baseline justify-between pt-2 font-extrabold">
+              <dt className="text-xl">Total</dt><dd className="text-3xl">{rupees(finalTotal)}</dd>
+            </div>
+          </dl>
 
+          <button type="submit" form="checkout-form" disabled={loading} className="btn btn-primary mt-6 w-full text-lg">
+            {loading ? 'Placing order…' : 'Place order'}
+          </button>
+        </aside>
       </div>
     </div>
   )

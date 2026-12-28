@@ -41,6 +41,21 @@ export default {
           800: '#924500',
           900: '#783900',
         },
+        // Storefront palette: shop signboard maroon, display-case marigold
+        maroon: {
+          DEFAULT: '#74101f',
+          deep: '#4c0812',
+          tint: '#fbeef0',
+        },
+        marigold: {
+          DEFAULT: '#ffc42e',
+          deep: '#f0ac00',
+        },
+        ink: {
+          DEFAULT: '#23161a',
+          soft: '#65565a',
+        },
+        line: '#e4dcde',
         accent: {
           light: '#fff3e0',
           DEFAULT: '#ff9933',
@@ -48,9 +63,9 @@ export default {
         }
       },
       fontFamily: {
-        display: ['Playfair Display', 'Noto Sans Kannada', 'serif'],
-        body: ['Poppins', 'Noto Sans Kannada', 'sans-serif'],
-        kannada: ['Noto Sans Kannada', 'sans-serif'],
+        display: ['Anek Kannada', 'Noto Sans Kannada', 'sans-serif'],
+        body: ['Anek Kannada', 'Noto Sans Kannada', 'sans-serif'],
+        kannada: ['Anek Kannada', 'Noto Sans Kannada', 'sans-serif'],
       },
       animation: {
         'fade-in': 'fadeIn 0.5s ease-out',

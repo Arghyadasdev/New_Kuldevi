@@ -1,140 +1,159 @@
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;500;600;700;800&family=Poppins:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,700;0,800;1,700&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* ─── FONTS ─── */
-
 @layer base {
+  html { scroll-behavior: smooth; }
   body {
-    @apply font-body text-primary-900 antialiased;
-    background: #fff9f5;
+    @apply font-body bg-white text-ink antialiased;
   }
   h1, h2, h3, h4, h5, h6 { @apply font-display; }
+
+  :focus-visible {
+    outline: 3px solid #1f5fd0;
+    outline-offset: 2px;
+  }
 }
 
 @layer components {
-  /* ─ Glass card ─ */
-  .glass {
-    background: rgba(255,255,255,0.08);
-    backdrop-filter: blur(16px) saturate(1.6);
-    -webkit-backdrop-filter: blur(16px) saturate(1.6);
-    border: 1px solid rgba(255,255,255,0.15);
-    box-shadow: 0 8px 32px rgba(0,0,0,0.18);
-  }
-  .glass-light {
-    background: rgba(255,255,255,0.72);
-    backdrop-filter: blur(20px) saturate(1.8);
-    -webkit-backdrop-filter: blur(20px) saturate(1.8);
-    border: 1px solid rgba(255,255,255,0.5);
-    box-shadow: 0 4px 24px rgba(194,32,14,0.08);
+  .wrap {
+    @apply mx-auto w-full max-w-[1320px] px-4 sm:px-6 lg:px-8;
   }
 
-  /* ─ Gradient text ─ */
-  .text-gradient {
-    background: linear-gradient(135deg, #ff9933 0%, #c2200e 60%, #ff9933 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+  /* Page and section titles */
+  .sign {
+    @apply font-display font-extrabold;
+    font-stretch: 106%;
+    line-height: 1.04;
+    letter-spacing: -0.022em;
+    text-wrap: balance;
   }
-  .text-gradient-gold {
-    background: linear-gradient(135deg, #FFD700 0%, #ff9933 50%, #FFD700 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+  /* Kannada vowel signs sit above and below the line and need more room */
+  :lang(kn) .sign {
+    line-height: 1.25;
+    letter-spacing: 0;
   }
 
-  /* ─ Gradient border card ─ */
-  .card-glow {
+  .btn {
+    @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full px-6 py-2.5 text-base font-bold leading-tight transition duration-200 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-primary { @apply bg-maroon text-white hover:bg-maroon-deep; }
+  .btn-accent { @apply bg-marigold text-ink hover:bg-marigold-deep; }
+  .btn-line { @apply border border-line bg-white text-ink hover:border-maroon hover:text-maroon; }
+
+  .field {
+    @apply block min-h-[48px] w-full rounded-xl border border-[#b9adb0] bg-white px-3.5 py-2.5 text-base text-ink placeholder:text-[#85777b] focus:border-maroon focus:outline-none focus:ring-2 focus:ring-maroon/25;
+  }
+  .field-label { @apply mb-1.5 block text-[15px] font-semibold text-ink; }
+
+  .link { @apply font-semibold text-maroon underline decoration-maroon/40 underline-offset-4 hover:decoration-maroon; }
+
+  /* ─ Paper goods: each surface is a real stationery item ─ */
+  /* Notebook: ruled page underneath, coloured cover that swings open on hover */
+  .notebook {
     position: relative;
-    transition: all 0.4s cubic-bezier(0.4,0,0.2,1);
+    display: block;
+    aspect-ratio: 3 / 4;
+    perspective: 900px;
+    border-radius: 4px 14px 14px 4px;
+    background: linear-gradient(90deg, transparent 17%, #f0a9b0 17% calc(17% + 1px), transparent calc(17% + 1px)),
+      repeating-linear-gradient(#fff 0 17px, #cfe0f0 17px 18px);
+    box-shadow: 2px 2px 0 #fff, 3px 3px 0 #c9bfc2, 5px 5px 0 #fff, 6px 6px 0 #c9bfc2, 14px 22px 36px rgb(35 22 26 / 0.26);
+    transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.3, 1);
   }
-  .card-glow::before {
-    content: '';
+  .notebook-cover {
     position: absolute;
-    inset: -1px;
+    inset: 0;
     border-radius: inherit;
-    padding: 1px;
-    background: linear-gradient(135deg, #ff9933, #c2200e, #ff9933);
-    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    opacity: 0;
-    transition: opacity 0.4s;
+    transform-origin: left center;
+    transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.3, 1), box-shadow 0.55s;
+    background-image: linear-gradient(90deg, rgb(0 0 0 / 0.26) 0 8%, rgb(255 255 255 / 0.2) 8% 9%, transparent 14%),
+      linear-gradient(125deg, rgb(255 255 255 / 0.24), transparent 45%, rgb(0 0 0 / 0.14));
   }
-  .card-glow:hover::before { opacity: 1; }
-  .card-glow:hover {
-    transform: translateY(-6px) scale(1.01);
-    box-shadow: 0 20px 60px rgba(194,32,14,0.2), 0 4px 16px rgba(0,0,0,0.1);
+  a:hover > .notebook, a:focus-visible > .notebook { transform: translateY(-8px); }
+  a:hover > .notebook .notebook-cover, a:focus-visible > .notebook .notebook-cover {
+    transform: rotateY(-30deg);
+    box-shadow: 18px 8px 26px rgb(35 22 26 / 0.22);
   }
 
-  /* ─ Mesh gradient bg ─ */
-  .mesh-bg {
+  /* Home hero ground: a lit desk that ends in flat maroon */
+  .desk {
     background:
-      radial-gradient(ellipse 80% 80% at 10% 20%, rgba(194,32,14,0.28) 0%, transparent 60%),
-      radial-gradient(ellipse 60% 60% at 90% 10%, rgba(255,153,51,0.22) 0%, transparent 55%),
-      radial-gradient(ellipse 70% 70% at 50% 90%, rgba(194,32,14,0.18) 0%, transparent 60%),
-      #1a0302;
+      linear-gradient(transparent 60%, theme('colors.maroon.DEFAULT') 98%),
+      linear-gradient(rgb(255 255 255 / 0.055) 1px, transparent 1px) 0 0 / 40px 40px,
+      linear-gradient(90deg, rgb(255 255 255 / 0.055) 1px, transparent 1px) 0 0 / 40px 40px,
+      radial-gradient(60% 80% at 74% 42%, #b92a3e, transparent),
+      theme('colors.maroon.DEFAULT');
+  }
+  /* Swing tag for prices */
+  .price-tag {
+    @apply inline-flex items-center bg-marigold py-1 pl-6 pr-2 text-base font-bold sm:pl-7 sm:pr-3 sm:text-lg tabular-nums text-ink;
+    clip-path: polygon(13px 0, 100% 0, 100% 100%, 13px 100%, 0 50%);
+    background-image: radial-gradient(circle at 15px 50%, #fff 3.5px, transparent 4px);
+    border-radius: 0 4px 4px 0;
   }
 
-  /* ─ Shine button ─ */
-  .btn-shine {
-    position: relative;
-    overflow: hidden;
-    z-index: 0;
+  /* Airmail postcard */
+  .airmail {
+    padding: 10px;
+    border-radius: 24px;
+    background: repeating-linear-gradient(135deg, #a32035 0 16px, #fff 16px 28px, #274b9f 28px 44px, #fff 44px 56px);
+    box-shadow: 0 18px 34px rgb(35 22 26 / 0.13);
   }
-  .btn-shine::after {
+
+  /* Photo print held by washi tape */
+  .print {
+    position: relative;
+    background: #fff;
+    padding: 10px;
+    box-shadow: 0 1px 3px rgb(35 22 26 / 0.22), 0 14px 26px rgb(35 22 26 / 0.12);
+  }
+  .print::before {
     content: '';
     position: absolute;
-    top: -50%;
-    left: -75%;
-    width: 50%;
-    height: 200%;
-    background: rgba(255,255,255,0.18);
-    transform: skewX(-20deg);
-    transition: left 0.6s ease;
-  }
-  .btn-shine:hover::after { left: 125%; }
-
-  /* ─ Indian divider ─ */
-  .divider-indian {
-    height: 3px;
-    width: 64px;
-    margin: 0 auto;
-    border-radius: 99px;
-    background: linear-gradient(90deg, #c2200e, #ff9933, #c2200e);
+    z-index: 1;
+    top: -13px;
+    left: 50%;
+    width: 104px;
+    height: 27px;
+    transform: translateX(-50%) rotate(-2deg);
+    background: repeating-linear-gradient(90deg, rgb(255 196 46 / 0.85) 0 8px, rgb(255 214 110 / 0.85) 8px 16px);
   }
 
-  /* ─ Floating stationery ─ */
-  .float-emoji {
-    animation: floatItem var(--dur, 4s) ease-in-out var(--delay, 0s) infinite;
+  /* Bill torn from a yellow bill book */
+  .bill {
+    background: #fdf3d2;
+    border-radius: 6px 6px 0 0;
+    margin-bottom: 12px;
   }
-  @keyframes floatItem {
-    0%, 100% { transform: translateY(0) rotate(-6deg) scale(1); }
-    50% { transform: translateY(-20px) rotate(6deg) scale(1.08); }
-  }
-
-  /* ─ Mascot bob ─ */
-  @keyframes mascotBob {
-    0%, 100% { transform: translateY(0) rotate(-2deg); }
-    50% { transform: translateY(-10px) rotate(2deg); }
-  }
-
-  /* ─ Pulse ring (WhatsApp) ─ */
-  .pulse-ring {
-    animation: pulseRing 2s ease-out infinite;
-  }
-  @keyframes pulseRing {
-    0% { box-shadow: 0 0 0 0 rgba(37,211,102,0.5); }
-    70% { box-shadow: 0 0 0 16px rgba(37,211,102,0); }
-    100% { box-shadow: 0 0 0 0 rgba(37,211,102,0); }
+  .bill::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 9px;
+    background: linear-gradient(135deg, #fdf3d2 50%, transparent 50%) 0 0 / 18px 9px,
+      linear-gradient(225deg, #fdf3d2 50%, transparent 50%) 0 0 / 18px 9px;
   }
 
-  /* ─ Shimmer skeleton ─ */
+  /* Home hero: objects drop onto the desk, then the pencil's line appears */
+  .drop { animation: drop 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.15) both; }
+  @keyframes drop {
+    from { opacity: 0; transform: translateY(-70px); }
+  }
+  .scribble {
+    stroke-dasharray: 1;
+    animation: scribble 1s 0.9s ease-out both;
+  }
+  @keyframes scribble {
+    from { stroke-dashoffset: 1; opacity: 0; }
+    1% { opacity: 1; }
+    to { stroke-dashoffset: 0; }
+  }
+
   .shimmer {
-    background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+    background: linear-gradient(90deg, #f3eff0 25%, #e9e2e4 50%, #f3eff0 75%);
     background-size: 200% 100%;
     animation: shimmer 1.5s infinite;
   }
@@ -144,34 +163,12 @@
   }
 }
 
-@layer utilities {
-  .line-clamp-1 {
-    display: -webkit-box;
-    -webkit-line-clamp: 1;
-    line-clamp: 1;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-  .line-clamp-2 {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-  .line-clamp-3 {
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-delay: 0s !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
-
-/* Scrollbar */
-::-webkit-scrollbar { width: 6px; }
-::-webkit-scrollbar-track { background: #fff5f4; }
-::-webkit-scrollbar-thumb { background: #c2200e; border-radius: 99px; }
-::-webkit-scrollbar-thumb:hover { background: #ff9933; }
-
-html { scroll-behavior: smooth; }
